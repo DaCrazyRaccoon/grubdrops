@@ -16,7 +16,6 @@ import {
 	moveTarget,
 	recheckAccounts,
 	suggestions,
-	withCampaigns,
 	withoutId
 } from './games';
 
@@ -141,13 +140,6 @@ describe('moveGame', () => {
 	it('moves', () => {
 		const l = [game('a'), game('b'), game('c')];
 		expect(moveGame(l, 2, 0).map((g) => g.id)).toEqual(['c', 'a', 'b']);
-	});
-});
-
-describe('withCampaigns', () => {
-	it('drops games with no campaigns and keeps order', () => {
-		const live = { ...game('b'), campaigns: [{ id: 'c' }] } as unknown as Game;
-		expect(withCampaigns([game('a'), live, { ...game('d'), campaigns: [] }])).toEqual([live]);
 	});
 });
 

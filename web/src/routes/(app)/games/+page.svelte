@@ -13,7 +13,7 @@
 	import PageHead from '$lib/components/PageHead.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { relTime } from '$lib/format';
-	import { byEndingSoonest, campaignLine, commitGames, dupePriority, linkErrorKey, linkHref, matchParts, moveGame, moveTarget, restartCountdown, suggestions, withCampaigns, withoutId } from '$lib/games';
+	import { byEndingSoonest, campaignLine, commitGames, dupePriority, linkErrorKey, linkHref, matchParts, moveGame, moveTarget, restartCountdown, suggestions, withoutId } from '$lib/games';
 	import { slugRange } from '$lib/hint';
 	import { t, tn } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
@@ -117,7 +117,7 @@
 	const ranked = $derived(
 		(ending ? byEndingSoonest(games) : drag ? moveGame(games, drag.from, drag.to) : games).map((g, i) => ({ g, rank: i + 1 }))
 	);
-	const rows = $derived(liveOnly ? ranked.filter((r) => withCampaigns([r.g]).length > 0) : ranked);
+	const rows = $derived(liveOnly ? ranked.filter((r) => r.g.campaigns.length > 0) : ranked);
 	const frozen = $derived(ending || liveOnly);
 	const sugg = $derived(suggestions(hits, q));
 	const head = $derived(
