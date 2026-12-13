@@ -62,8 +62,8 @@
 		<div class="lbl">
 			<b id="gl-{a.id}">{t('accounts.game_list')}<NewPill since="2.5" /><SaveMark mark={act.marks[fieldKey(a.id, 'list')]} /></b>
 			<small
-				>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}· {t('games.skips', { n: a.skip_count })}{/if} ·
-				<button type="button" class="lnk" onclick={edit}>{t('games.skip_games')}</button></small
+				>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}· {t('games.skips', { n: a.skip_count })}{/if}{#if a.extra_count > 0}{' '}· {t('games.extras', { n: a.extra_count })}{/if} ·
+				<button type="button" class="lnk" onclick={edit}>{t('games.customize')}</button></small
 			>
 		</div>
 		<ListSelect

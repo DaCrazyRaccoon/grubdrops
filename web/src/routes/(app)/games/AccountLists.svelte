@@ -119,13 +119,13 @@
 					{#if drafting === `a:${a.id}`}
 						{@render draftTag(draft ?? 0)}
 					{:else}
-						<small class:own={a.skip_count > 0}
-							>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}<span class="nw">· {t('games.skips', { n: a.skip_count })}</span>{/if}</small
+						<small class:own={a.skip_count > 0 || a.extra_count > 0}
+							>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}<span class="nw">· {t('games.skips', { n: a.skip_count })}</span>{/if}{#if a.extra_count > 0}{' '}<span class="nw">· {t('games.extras', { n: a.extra_count })}</span>{/if}</small
 						>
 					{/if}
 					<span class="ctl">
 						<ListSelect value={a.list_id} label={t('games.list_for', { name: a.name })} disabled={busy === a.id} onpick={(id) => setList(a, id)} />
-						<button type="button" class="lnk sm" onclick={() => show({ kind: 'skips', account: a })}>{t('games.skip_games')}</button>
+						<button type="button" class="lnk sm" onclick={() => show({ kind: 'skips', account: a })}>{t('games.customize')}</button>
 					</span>
 					{#if failed === a.id}<small class="bad" role="alert">{t('accounts.games_failed')}</small>{/if}
 				</span>

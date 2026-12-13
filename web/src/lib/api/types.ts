@@ -347,10 +347,12 @@ export interface Account {
 	enabled: boolean;
 	/** Named list it mines; null: the Shared list. */
 	list_id: string | null;
-	/** Games it mines: its list minus its skips. */
+	/** Games it mines: its list minus its skips plus its extras. */
 	game_count: number;
 	/** Skips that are on its current list. */
 	skip_count: number;
+	/** Extra games that are not on its current list. */
+	extra_count: number;
 	/** true: keeps mining through the sleep window. */
 	skip_sleep: boolean;
 	/** off: no Force watch, no points. drops_points: Force watch when no drop is live, bonus claimed while watching. points_only: no drops, Force watch channels only. */
@@ -457,10 +459,11 @@ export interface GameList {
 	games: ListGame[];
 }
 
-/** GET/PUT /api/accounts/{id}/games. list_id null: the Shared list. skip: game ids it does not mine. */
+/** GET/PUT /api/accounts/{id}/games. list_id null: the Shared list. skip: game ids it does not mine. extra: games it mines after its list. */
 export interface AccountGames {
 	list_id: string | null;
 	skip: string[];
+	extra: ListGame[];
 }
 
 export interface Settings {

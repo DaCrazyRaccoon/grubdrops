@@ -284,19 +284,23 @@ describe('client', () => {
 		for (const c of calls) expect(hdr(c, 'X-CSRF-Token')).toBe('tok');
 	});
 
-	it('accountGames gets and setAccountGames puts the list and skips', async () => {
-		const view = '{"list_id":"gl_1","skip":["g1"]}';
-		const { api, calls } = setup([{ status: 200, body: view }, { status: 200, body: view }, { status: 200, body: '{"list_id":null,"skip":[]}' }]);
-		expect(await api.accountGames('a/1')).toEqual({ list_id: 'gl_1', skip: ['g1'] });
+	it('accountGames gets and setAccountGames puts the list, skips and extras', async () => {
+		const view = '{"list_id":"gl_1","skip":["g1"],"extra":[{"id":"g3","name":"Three"}]}';
+		const empty = '{"list_id":null,"skip":[],"extra":[]}';
+		const { api, calls } = setup([{ status: 200, body: view }, { status: 200, body: view }, { status: 200, body: empty }, { status: 200, body: view }]);
+		expect(await api.accountGames('a/1')).toEqual({ list_id: 'gl_1', skip: ['g1'], extra: [{ id: 'g3', name: 'Three' }] });
 		await api.setAccountGames('a/1', 'gl_1', ['g1']);
-		await api.setAccountGames('a/1', null, []);
+		await api.setAccountGames('a/1', null, [], []);
+		await api.setAccountGames('a/1', null, [], [{ id: 'g3', name: 'Three' }]);
 		expect(calls.map((c) => [c.init.method ?? 'GET', c.url])).toEqual([
 			['GET', '/api/accounts/a%2F1/games'],
+			['PUT', '/api/accounts/a%2F1/games'],
 			['PUT', '/api/accounts/a%2F1/games'],
 			['PUT', '/api/accounts/a%2F1/games']
 		]);
 		expect(JSON.parse(calls[1].init.body as string)).toEqual({ list_id: 'gl_1', skip: ['g1'] });
-		expect(JSON.parse(calls[2].init.body as string)).toEqual({ list_id: null, skip: [] });
+		expect(JSON.parse(calls[2].init.body as string)).toEqual({ list_id: null, skip: [], extra: [] });
+		expect(JSON.parse(calls[3].init.body as string)).toEqual({ list_id: null, skip: [], extra: [{ id: 'g3', name: 'Three' }] });
 		expect(hdr(calls[1], 'X-CSRF-Token')).toBe('tok');
 	});
 

@@ -62,8 +62,9 @@ type accountJSON struct {
 	NeedsLogin   bool    `json:"needs_login"`
 	Enabled      bool    `json:"enabled"`     // false: paused, the runner idles
 	ListID       *string `json:"list_id"`     // the named list it mines, null = the shared list
-	GameCount    int     `json:"game_count"`  // games it mines: its list minus its skips
+	GameCount    int     `json:"game_count"`  // games it mines: its list minus its skips plus its extras
 	SkipCount    int     `json:"skip_count"`  // its skips that are on its list
+	ExtraCount   int     `json:"extra_count"` // its extra games that are not on its list
 	SkipSleep    bool    `json:"skip_sleep"`  // true: ignores the sleep window
 	PointsMode   string  `json:"points_mode"` // off, drops_points or points_only
 	// StreaksOverDrops true: a Twitch drop watch may leave for a Points
@@ -128,7 +129,7 @@ func (s *server) listAccounts(w http.ResponseWriter, r *http.Request) {
 			StreaksOverDrops: a.StreaksOverDrops != 0,
 		}
 		if c, ok := counts[a.ID]; ok {
-			item.GameCount, item.SkipCount = c.Games, c.Skips
+			item.GameCount, item.SkipCount, item.ExtraCount = c.Games, c.Skips, c.Extras
 		}
 		if res, ok := authcheck.Load(ctx, s.d.Q, a.ID); ok {
 			item.Auth = &accountAuthJSON{OK: res.OK, Detail: res.Msg, CheckedAt: checkedAt(res.CheckedAt)}
@@ -501,10 +502,12 @@ func (s *server) account(w http.ResponseWriter, r *http.Request, id string) (gen
 }
 
 // accountGamesJSON is the list an account mines, null for the shared list,
-// and the game ids on it the account skips.
+// the game ids on it the account skips, and its extra games in rank order. A
+// request names an extra by id; the name is for the response.
 type accountGamesJSON struct {
-	ListID *string  `json:"list_id"`
-	Skip   []string `json:"skip"`
+	ListID *string        `json:"list_id"`
+	Skip   []string       `json:"skip"`
+	Extra  []listGameJSON `json:"extra"`
 }
 
 // listIDPtr is a nullable list id as JSON: nil for the shared list.
@@ -529,15 +532,33 @@ func (s *server) getAccountGames(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
-	writeJSON(w, http.StatusOK, accountGamesJSON{ListID: listIDPtr(a.ListID), Skip: skip})
+	extra, err := s.d.Lists.Extras(r.Context(), a.ID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	writeJSON(w, http.StatusOK, accountGamesJSON{ListID: listIDPtr(a.ListID), Skip: skip, Extra: extraView(extra)})
 }
 
-// maxAccountSkips caps one account's skips.
-const maxAccountSkips = 100
+// extraView is games as list game JSON; never nil.
+func extraView(games []store.ChosenGame) []listGameJSON {
+	out := make([]listGameJSON, 0, len(games))
+	for _, g := range games {
+		out = append(out, listGameJSON{ID: g.ID, Name: g.Name})
+	}
+	return out
+}
+
+// maxAccountSkips caps one account's skips; maxAccountExtras its extra games.
+const (
+	maxAccountSkips  = 100
+	maxAccountExtras = 100
+)
 
 // putAccountGames puts the account on a named list, or the shared list for
 // a null list_id, and replaces its skips. Skips of games not on that list are
-// dropped. The runner rebuilds with the new games.
+// dropped. A missing extra keeps its extra games, a given one replaces them,
+// and an unknown game in it is refused. The runner rebuilds with the new games.
 func (s *server) putAccountGames(w http.ResponseWriter, r *http.Request) {
 	if s.d.Lists == nil {
 		writeErr(w, http.StatusServiceUnavailable, "unavailable")
@@ -551,15 +572,25 @@ func (s *server) putAccountGames(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if len(in.Skip) > maxAccountSkips {
+	if len(in.Skip) > maxAccountSkips || len(in.Extra) > maxAccountExtras {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
+	}
+	var extra []string // nil: keep the account's extras
+	if in.Extra != nil {
+		extra = make([]string, len(in.Extra))
+		for i, g := range in.Extra {
+			extra[i] = g.ID
+		}
+		if !s.validGameIDs(w, r, extra) {
+			return
+		}
 	}
 	var listID sql.NullString
 	if in.ListID != nil {
 		listID = sql.NullString{String: *in.ListID, Valid: true}
 	}
-	kept, err := s.d.Lists.SetAccount(r.Context(), a.ID, listID, in.Skip)
+	kept, err := s.d.Lists.SetAccount(r.Context(), a.ID, listID, in.Skip, extra)
 	if errors.Is(err, store.ErrNoList) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
@@ -568,11 +599,16 @@ func (s *server) putAccountGames(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
+	saved, err := s.d.Lists.Extras(r.Context(), a.ID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
 	s.accountChanged(a.ID)
 	if s.d.Hub != nil {
 		s.d.Hub.Publish(Event{Name: EventAccounts, Data: struct{}{}})
 	}
-	writeJSON(w, http.StatusOK, accountGamesJSON{ListID: listIDPtr(listID), Skip: kept})
+	writeJSON(w, http.StatusOK, accountGamesJSON{ListID: listIDPtr(listID), Skip: kept, Extra: extraView(saved)})
 }
 
 // postAccountCheckLogin runs the account's auth probe now and returns the result.
@@ -676,6 +712,9 @@ func (s *server) purgeAccount(ctx context.Context, id string) error {
 		return err
 	}
 	if err := qtx.ClearAccountSkips(ctx, id); err != nil {
+		return err
+	}
+	if err := qtx.ClearAccountExtras(ctx, id); err != nil {
 		return err
 	}
 	if err := qtx.ClearAccountGames(ctx, id); err != nil {

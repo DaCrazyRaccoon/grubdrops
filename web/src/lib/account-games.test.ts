@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addGame, freeName, gamesOn, isLink, moveItem, nameProblem, sameList } from './account-games';
+import { addGame, freeName, gamesOn, isLink, mineCount, moveItem, nameProblem, sameList } from './account-games';
 
 describe('gamesOn', () => {
 	const shared = [{ id: 'g1', name: 'One' }];
@@ -10,6 +10,18 @@ describe('gamesOn', () => {
 	});
 	it('has nothing for a list that is gone', () => {
 		expect(gamesOn('gl_x', shared, lists)).toEqual([]);
+	});
+});
+
+describe('mineCount', () => {
+	const base = [{ id: 'g1', name: 'One' }, { id: 'g2', name: 'Two' }];
+	it('is the list minus skips plus the extras off the list', () => {
+		expect(mineCount(base, [], [])).toBe(2);
+		expect(mineCount(base, ['g1'], [{ id: 'g3', name: 'Three' }])).toBe(2);
+	});
+	it('counts an extra that is on the list once, even when its list copy is skipped', () => {
+		expect(mineCount(base, [], [{ id: 'g2', name: 'Two' }])).toBe(2);
+		expect(mineCount(base, ['g2'], [{ id: 'g2', name: 'Two' }])).toBe(1);
 	});
 });
 

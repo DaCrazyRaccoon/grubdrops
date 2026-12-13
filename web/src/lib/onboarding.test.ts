@@ -14,6 +14,7 @@ const acct = (id: string, needs_login: boolean): Account => ({
 	list_id: null,
 	game_count: 0,
 	skip_count: 0,
+	extra_count: 0,
 	skip_sleep: false,
 	points_mode: 'off',
 	streaks_over_drops: false,

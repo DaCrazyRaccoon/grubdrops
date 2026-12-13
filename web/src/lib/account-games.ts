@@ -20,6 +20,11 @@ export function gamesOn(id: string | null, shared: ListGame[], lists: GameList[]
 	return lists.find((l) => l.id === id)?.games ?? [];
 }
 
+/** How many games an account mines: its list minus its skips, plus the extras not on the list. */
+export function mineCount(base: ListGame[], skip: string[], extra: ListGame[]): number {
+	return base.filter((g) => !skip.includes(g.id)).length + extra.filter((e) => !base.some((g) => g.id === e.id)).length;
+}
+
 /** Accounts on the list; id null counts the Shared list. */
 export function onList(accounts: Pick<Account, 'list_id'>[], id: string | null): number {
 	return accounts.filter((a) => a.list_id === id).length;

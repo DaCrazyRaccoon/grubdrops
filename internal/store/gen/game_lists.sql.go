@@ -10,6 +10,21 @@ import (
 	"database/sql"
 )
 
+const addAccountExtra = `-- name: AddAccountExtra :exec
+INSERT INTO account_extras (account_id, game_id, rank) VALUES (?, ?, ?)
+`
+
+type AddAccountExtraParams struct {
+	AccountID string `json:"account_id"`
+	GameID    string `json:"game_id"`
+	Rank      int64  `json:"rank"`
+}
+
+func (q *Queries) AddAccountExtra(ctx context.Context, arg AddAccountExtraParams) error {
+	_, err := q.db.ExecContext(ctx, addAccountExtra, arg.AccountID, arg.GameID, arg.Rank)
+	return err
+}
+
 const addAccountSkip = `-- name: AddAccountSkip :exec
 INSERT OR IGNORE INTO account_skips (account_id, game_id) VALUES (?, ?)
 `
@@ -36,6 +51,15 @@ type AddGameListGameParams struct {
 
 func (q *Queries) AddGameListGame(ctx context.Context, arg AddGameListGameParams) error {
 	_, err := q.db.ExecContext(ctx, addGameListGame, arg.ListID, arg.GameID, arg.Rank)
+	return err
+}
+
+const clearAccountExtras = `-- name: ClearAccountExtras :exec
+DELETE FROM account_extras WHERE account_id = ?
+`
+
+func (q *Queries) ClearAccountExtras(ctx context.Context, accountID string) error {
+	_, err := q.db.ExecContext(ctx, clearAccountExtras, accountID)
 	return err
 }
 
@@ -95,6 +119,51 @@ func (q *Queries) GetGameList(ctx context.Context, id string) (GameList, error) 
 	return i, err
 }
 
+const listAccountExtras = `-- name: ListAccountExtras :many
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+FROM account_extras e
+JOIN games g ON g.id = e.game_id
+WHERE e.account_id = ?
+ORDER BY e.rank
+`
+
+type ListAccountExtrasRow struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Slug         string `json:"slug"`
+	TwitchGameID string `json:"twitch_game_id"`
+	TwitchName   string `json:"twitch_name"`
+}
+
+func (q *Queries) ListAccountExtras(ctx context.Context, accountID string) ([]ListAccountExtrasRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAccountExtras, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAccountExtrasRow
+	for rows.Next() {
+		var i ListAccountExtrasRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.TwitchGameID,
+			&i.TwitchName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAccountSkips = `-- name: ListAccountSkips :many
 SELECT game_id FROM account_skips WHERE account_id = ?
 `
@@ -112,6 +181,38 @@ func (q *Queries) ListAccountSkips(ctx context.Context, accountID string) ([]str
 			return nil, err
 		}
 		items = append(items, game_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAllAccountExtras = `-- name: ListAllAccountExtras :many
+SELECT account_id, game_id FROM account_extras
+`
+
+type ListAllAccountExtrasRow struct {
+	AccountID string `json:"account_id"`
+	GameID    string `json:"game_id"`
+}
+
+func (q *Queries) ListAllAccountExtras(ctx context.Context) ([]ListAllAccountExtrasRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAllAccountExtras)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllAccountExtrasRow
+	for rows.Next() {
+		var i ListAllAccountExtrasRow
+		if err := rows.Scan(&i.AccountID, &i.GameID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

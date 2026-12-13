@@ -87,7 +87,7 @@ func (e *rosterEnv) onList(t *testing.T, gameIDs []string, accounts ...string) s
 	l, err := e.ro.lists.Create(e.ctx, "list-"+strings.Join(accounts, "-"), gameIDs)
 	require.NoError(t, err)
 	for _, id := range accounts {
-		_, err := e.ro.lists.SetAccount(e.ctx, id, sql.NullString{String: l.ID, Valid: true}, nil)
+		_, err := e.ro.lists.SetAccount(e.ctx, id, sql.NullString{String: l.ID, Valid: true}, nil, nil)
 		require.NoError(t, err)
 	}
 	return l.ID
@@ -509,7 +509,7 @@ func TestRoster_GamesForListMinusSkips(t *testing.T) {
 		return out
 	}
 	set := func(list sql.NullString, skip ...string) {
-		_, err := e.ro.lists.SetAccount(e.ctx, "a1", list, skip)
+		_, err := e.ro.lists.SetAccount(e.ctx, "a1", list, skip, nil)
 		require.NoError(t, err)
 	}
 	assert.Equal(t, []string{"Rust"}, names(), "no list: the global list")

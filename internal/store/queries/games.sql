@@ -37,4 +37,5 @@ SELECT DISTINCT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
 FROM games g
 WHERE g.id IN (SELECT game_id FROM chosen_games)
    OR g.id IN (SELECT lg.game_id FROM game_list_games lg JOIN accounts a ON a.list_id = lg.list_id)
+   OR g.id IN (SELECT game_id FROM account_extras)
 ORDER BY g.name;

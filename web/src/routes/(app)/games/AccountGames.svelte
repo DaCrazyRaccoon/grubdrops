@@ -1,14 +1,16 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { api } from '$lib/app';
-	import type { Account, ListGame } from '$lib/api/types';
-	import { flip, gamesOn, sharedGames } from '$lib/account-games';
+	import type { Account, ListGame, SearchHit } from '$lib/api/types';
+	import { addGame, flip, gamesOn, hasGame, mineCount, sameList, sharedGames } from '$lib/account-games';
+	import { matchParts } from '$lib/games';
+	import NewPill from '$lib/components/NewPill.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
 
 	/**
-	 * One account's games, shown in a dialog: the list it mines and the games of
-	 * that list it skips. draft is the count it would mine while unsaved, else null.
+	 * One account's games, shown in a dialog: the list it mines, the games of
+	 * that list it skips, and the extra games it mines after them. draft is the count it would mine while unsaved, else null.
 	 */
 	let {
 		account,
@@ -24,17 +26,27 @@
 	// The select value; '' is the Shared list.
 	let listId = $state('');
 	let skip = $state<string[]>([]);
+	let extra = $state<ListGame[]>([]);
+	let q = $state('');
+	let hits = $state<SearchHit[]>([]);
+	let seq = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(timer));
 	// What the server holds, for the unsaved check.
-	let saved: { listId: string; skip: string[] } = { listId: '', skip: [] };
+	let saved: { listId: string; skip: string[]; extra: ListGame[] } = { listId: '', skip: [], extra: [] };
 	let saving = $state(false);
 	let saveFailed = $state(false);
 
 	const shared = $derived(live.games ? sharedGames(live.games.games) : fetched);
 	const games = $derived(gamesOn(listId || null, shared, live.lists));
-	const count = $derived(games.filter((g) => !skip.includes(g.id)).length);
+	const count = $derived(mineCount(games, skip, extra));
 	const listName = $derived(listId ? (live.lists.find((l) => l.id === listId)?.name ?? '') : t('games.shared'));
 	const dirty = $derived(
-		loaded && (listId !== saved.listId || skip.length !== saved.skip.length || skip.some((x) => !saved.skip.includes(x)))
+		loaded &&
+			(listId !== saved.listId ||
+				skip.length !== saved.skip.length ||
+				skip.some((x) => !saved.skip.includes(x)) ||
+				!sameList(extra, saved.extra))
 	);
 	$effect(() => {
 		draft = dirty ? count : null;
@@ -44,14 +56,40 @@
 		try {
 			const [mine, global] = await Promise.all([api.accountGames(account.id), live.games ? null : api.games()]);
 			if (global) fetched = sharedGames(global.games);
-			saved = { listId: mine.list_id ?? '', skip: mine.skip };
+			saved = { listId: mine.list_id ?? '', skip: mine.skip, extra: mine.extra };
 			listId = saved.listId;
 			skip = [...mine.skip];
+			extra = [...mine.extra];
 			loaded = true;
 		} catch {
 			loadFailed = true;
 		}
 	});
+
+	function onInput(): void {
+		clearTimeout(timer);
+		const text = q.trim();
+		const mine = ++seq;
+		if (!text) {
+			hits = [];
+			return;
+		}
+		timer = setTimeout(async () => {
+			try {
+				const r = await api.searchGames(text);
+				if (mine === seq) hits = r;
+			} catch {
+				if (mine === seq) hits = [];
+			}
+		}, 200);
+	}
+
+	function add(h: SearchHit): void {
+		extra = addGame(extra, { id: h.id, name: h.name });
+		q = '';
+		hits = [];
+		seq++;
+	}
 
 	async function save(): Promise<void> {
 		saving = true;
@@ -60,7 +98,8 @@
 			await api.setAccountGames(
 				account.id,
 				listId || null,
-				skip.filter((id) => games.some((g) => g.id === id))
+				skip.filter((id) => games.some((g) => g.id === id)),
+				extra
 			);
 			onsaved();
 		} catch {
@@ -81,7 +120,7 @@
 			{#each live.lists as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
 		</select>
 	</label>
-	<p class="sub">{t('games.mines_of', { n: count, total: games.length, list: listName })}</p>
+	<p class="sub">{t('games.mines_of', { n: count, list: listName })}</p>
 	{#if games.length === 0}
 		<p class="empty">{t('games.list_empty')}</p>
 	{:else}
@@ -95,6 +134,49 @@
 						<span class="nm">{g.name}</span>
 					</label>
 					{#if off}<span class="tag">{t('games.skipped')}</span>{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	<h3 class="xh">{t('games.extra_h')}<NewPill since="2.5" /></h3>
+	<p class="sub">{t('games.extra_sub')}</p>
+	{#if extra.length > 0}
+		<ul class="gl">
+			{#each extra as g (g.id)}
+				<li>
+					<span class="nm">{g.name}</span>
+					{#if games.some((x) => x.id === g.id)}<span class="tag">{t('games.already_on')}</span>{/if}
+					<button
+						type="button"
+						class="mini"
+						aria-label={t('accounts.games_remove', { game: g.name })}
+						title={t('accounts.games_remove', { game: g.name })}
+						onclick={() => (extra = extra.filter((x) => x.id !== g.id))}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	<input
+		class="inp"
+		type="search"
+		bind:value={q}
+		oninput={onInput}
+		placeholder={t('games.extra_ph')}
+		aria-label={t('games.add_label')}
+		autocomplete="off"
+	/>
+	{#if hits.length > 0}
+		<ul class="gl sugg">
+			{#each hits as h (h.id)}
+				{@const m = matchParts(h.name, q)}
+				{@const has = hasGame([...games, ...extra], { id: h.id, name: h.name })}
+				<li>
+					<span class="nm">{m.pre}{#if m.hit}<mark>{m.hit}</mark>{/if}{m.post}</span>
+					<button type="button" class="btn sm" disabled={has} onclick={() => add(h)}>{has ? t('games.added') : t('games.add')}</button>
 				</li>
 			{/each}
 		</ul>
@@ -140,6 +222,62 @@
 		margin: 14px 0 0;
 		font-size: 13px;
 		color: var(--t2);
+	}
+	.xh {
+		margin: 18px 0 4px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.inp {
+		width: 100%;
+		height: 34px;
+		margin-top: 10px;
+		padding: 0 10px;
+		box-sizing: border-box;
+		border: 1px solid var(--border);
+		border-radius: 7px;
+		background: var(--surface);
+		color: var(--text);
+		font: 13px var(--font);
+	}
+	.inp:focus {
+		outline: 0;
+		border-color: var(--accent);
+		box-shadow: 0 0 0 3px var(--accent-soft);
+	}
+	.sugg {
+		margin-top: 6px;
+	}
+	.nm mark {
+		background: none;
+		color: var(--accent);
+	}
+	.mini {
+		width: 24px;
+		height: 24px;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: 1px solid transparent;
+		border-radius: 5px;
+		background: none;
+		color: var(--t2);
+		cursor: pointer;
+		flex: none;
+	}
+	.mini svg {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.mini:hover {
+		border-color: var(--border);
+		color: var(--text);
+		background: var(--surface-2);
 	}
 	.bad {
 		margin: 12px 0 0;
@@ -217,7 +355,12 @@
 		opacity: 0.6;
 		cursor: default;
 	}
+	.btn.sm {
+		padding: 4px 10px;
+		font-size: 12.5px;
+	}
 	.btn:focus-visible,
+	.mini:focus-visible,
 	.sel:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;

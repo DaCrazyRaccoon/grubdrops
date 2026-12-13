@@ -48,6 +48,12 @@ type AccountChannel struct {
 	Rank      int64  `json:"rank"`
 }
 
+type AccountExtra struct {
+	AccountID string `json:"account_id"`
+	GameID    string `json:"game_id"`
+	Rank      int64  `json:"rank"`
+}
+
 type AccountForceChannel struct {
 	AccountID string `json:"account_id"`
 	Channel   string `json:"channel"`

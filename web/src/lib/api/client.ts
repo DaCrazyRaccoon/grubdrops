@@ -157,8 +157,8 @@ export interface Api {
 	restartAccount(id: string): Promise<void>;
 	/** The account's list and skips. */
 	accountGames(id: string): Promise<AccountGames>;
-	/** listId null: the Shared list. Skips not on that list are dropped by the server. */
-	setAccountGames(id: string, listId: string | null, skip: string[]): Promise<AccountGames>;
+	/** listId null: the Shared list. Skips not on that list are dropped by the server. extra replaces the extra games; leave it out to keep them. */
+	setAccountGames(id: string, listId: string | null, skip: string[], extra?: ListGame[]): Promise<AccountGames>;
 	/** Named lists, oldest first; the Shared list is games(). */
 	lists(): Promise<GameList[]>;
 	/** A game with an empty id is added by name. 409 name_taken when the name is in use. */
@@ -350,8 +350,8 @@ export function createClient(opts: ClientOpts): Api {
 		checkLogin: (id) => post(`/api/accounts/${enc(id)}/check-login`),
 		restartAccount: (id) => post(`/api/accounts/${enc(id)}/restart`),
 		accountGames: (id) => get(`/api/accounts/${enc(id)}/games`),
-		setAccountGames: (id, listId, skip) =>
-			send('PUT', `/api/accounts/${enc(id)}/games`, { list_id: listId, skip }) as Promise<AccountGames>,
+		setAccountGames: (id, listId, skip, extra) =>
+			send('PUT', `/api/accounts/${enc(id)}/games`, { list_id: listId, skip, extra }) as Promise<AccountGames>,
 		lists: async () => (await get<{ lists: GameList[] }>('/api/lists')).lists,
 		createList: (name, games) => post('/api/lists', listBody(name, games)),
 		updateList: (id, name, games) => send('PUT', `/api/lists/${enc(id)}`, listBody(name, games)) as Promise<GameList>,

@@ -11,6 +11,7 @@ import (
 
 type Querier interface {
 	AddAccountChannel(ctx context.Context, arg AddAccountChannelParams) error
+	AddAccountExtra(ctx context.Context, arg AddAccountExtraParams) error
 	AddAccountSkip(ctx context.Context, arg AddAccountSkipParams) error
 	AddBlockedChannel(ctx context.Context, arg AddBlockedChannelParams) error
 	AddChosenGame(ctx context.Context, arg AddChosenGameParams) error
@@ -20,6 +21,7 @@ type Querier interface {
 	AddWatchMinutes(ctx context.Context, arg AddWatchMinutesParams) error
 	AdminExists(ctx context.Context) (bool, error)
 	ClearAccountChannels(ctx context.Context, accountID string) error
+	ClearAccountExtras(ctx context.Context, accountID string) error
 	// account_games holds 1.x per-account lists, read only by the 1.x import.
 	// The account purge still clears an account's rows.
 	ClearAccountGames(ctx context.Context, accountID string) error
@@ -88,6 +90,7 @@ type Querier interface {
 	InsertGlobalForceChannel(ctx context.Context, arg InsertGlobalForceChannelParams) (int64, error)
 	InsertGlobalForceChannelAccount(ctx context.Context, arg InsertGlobalForceChannelAccountParams) error
 	ListAccountChannels(ctx context.Context, accountID string) ([]ListAccountChannelsRow, error)
+	ListAccountExtras(ctx context.Context, accountID string) ([]ListAccountExtrasRow, error)
 	// Per-account link state for a campaign, joined with the account handle.
 	// Drives the per-account connect chips on the not-linked table.
 	ListAccountLinksForCampaign(ctx context.Context, campaignID string) ([]ListAccountLinksForCampaignRow, error)
@@ -95,6 +98,7 @@ type Querier interface {
 	ListAccountSkips(ctx context.Context, accountID string) ([]string, error)
 	ListActiveCampaignsForPlatform(ctx context.Context, arg ListActiveCampaignsForPlatformParams) ([]Campaign, error)
 	ListAllAccountChannels(ctx context.Context) ([]ListAllAccountChannelsRow, error)
+	ListAllAccountExtras(ctx context.Context) ([]ListAllAccountExtrasRow, error)
 	ListAllAccountSkips(ctx context.Context) ([]AccountSkip, error)
 	ListAllAccounts(ctx context.Context) ([]Account, error)
 	ListAllDropStates(ctx context.Context) ([]DropState, error)

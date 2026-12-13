@@ -22,9 +22,10 @@ type GameList struct {
 	Games []ChosenGame
 }
 
-// GameCount is what an account mines: Games is its list minus its skips,
-// Skips the skips that are on its list.
-type GameCount struct{ Games, Skips int }
+// GameCount is what an account mines: Games is its list minus its skips plus
+// its extras. Skips are the skips that are on its list, Extras the extras that
+// are not.
+type GameCount struct{ Games, Skips, Extras int }
 
 // GameLists stores the named lists and each account's list and skips. An
 // account with no list mines the shared chosen list.
@@ -248,8 +249,23 @@ func (l *GameLists) Skips(ctx context.Context, a gen.Account) ([]string, error) 
 	return out, nil
 }
 
+// Extras returns the account's extra games in rank order, including any that
+// are now on its list.
+func (l *GameLists) Extras(ctx context.Context, accountID string) ([]ChosenGame, error) {
+	rows, err := l.Q.ListAccountExtras(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ChosenGame, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName})
+	}
+	return out, nil
+}
+
 // Mined returns the games the account mines in rank order: its list, or the
-// shared chosen list, minus its skips.
+// shared chosen list, minus its skips, then its extras. An extra that is on
+// the list is left out, so a game is mined once, at its list position.
 func (l *GameLists) Mined(ctx context.Context, a gen.Account) ([]ChosenGame, error) {
 	base, err := baseGames(ctx, l.Q, a.ListID)
 	if err != nil {
@@ -259,9 +275,20 @@ func (l *GameLists) Mined(ctx context.Context, a gen.Account) ([]ChosenGame, err
 	if err != nil {
 		return nil, err
 	}
-	out := base[:0]
+	extras, err := l.Extras(ctx, a.ID)
+	if err != nil {
+		return nil, err
+	}
+	onBase := make(map[string]bool, len(base))
+	out := make([]ChosenGame, 0, len(base)+len(extras))
 	for _, g := range base {
+		onBase[g.ID] = true
 		if !skips[g.ID] {
+			out = append(out, g)
+		}
+	}
+	for _, g := range extras {
+		if !onBase[g.ID] {
 			out = append(out, g)
 		}
 	}
@@ -270,9 +297,11 @@ func (l *GameLists) Mined(ctx context.Context, a gen.Account) ([]ChosenGame, err
 
 // SetAccount puts the account on listID, or the shared list when listID is
 // not valid, and replaces its skips in one transaction. Skips of games not on
-// that list are dropped. It returns the kept skips in list order, or
-// ErrNoList when listID names no list.
-func (l *GameLists) SetAccount(ctx context.Context, accountID string, listID sql.NullString, skip []string) ([]string, error) {
+// that list are dropped. A nil extra keeps the account's extras; otherwise
+// they are replaced, in the given order, a repeated one at its first place.
+// An unknown extra fails on the foreign key and changes nothing. It returns
+// the kept skips in list order, or ErrNoList when listID names no list.
+func (l *GameLists) SetAccount(ctx context.Context, accountID string, listID sql.NullString, skip, extra []string) ([]string, error) {
 	tx, err := l.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -310,6 +339,21 @@ func (l *GameLists) SetAccount(ctx context.Context, accountID string, listID sql
 		}
 		kept = append(kept, g.ID)
 	}
+	if extra != nil {
+		if err := q.ClearAccountExtras(ctx, accountID); err != nil {
+			return nil, err
+		}
+		added := make(map[string]bool, len(extra))
+		for _, id := range extra {
+			if added[id] {
+				continue
+			}
+			if err := q.AddAccountExtra(ctx, gen.AddAccountExtraParams{AccountID: accountID, GameID: id, Rank: int64(len(added))}); err != nil {
+				return nil, err
+			}
+			added[id] = true
+		}
+	}
 	return kept, tx.Commit()
 }
 
@@ -324,6 +368,10 @@ func (l *GameLists) Counts(ctx context.Context, accts []gen.Account) (map[string
 		return nil, err
 	}
 	skipRows, err := l.Q.ListAllAccountSkips(ctx)
+	if err != nil {
+		return nil, err
+	}
+	extraRows, err := l.Q.ListAllAccountExtras(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -342,6 +390,10 @@ func (l *GameLists) Counts(ctx context.Context, accts []gen.Account) (map[string
 	for _, s := range skipRows {
 		skips[s.AccountID] = append(skips[s.AccountID], s.GameID)
 	}
+	extras := map[string][]string{}
+	for _, e := range extraRows {
+		extras[e.AccountID] = append(extras[e.AccountID], e.GameID)
+	}
 	out := make(map[string]GameCount, len(accts))
 	for _, a := range accts {
 		games := lists[a.ListID.String]
@@ -351,7 +403,12 @@ func (l *GameLists) Counts(ctx context.Context, accts []gen.Account) (map[string
 				c.Skips++
 			}
 		}
-		c.Games = len(games) - c.Skips
+		for _, g := range extras[a.ID] {
+			if !games[g] {
+				c.Extras++
+			}
+		}
+		c.Games = len(games) - c.Skips + c.Extras
 		out[a.ID] = c
 	}
 	return out, nil

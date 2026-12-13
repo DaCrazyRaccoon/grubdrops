@@ -49,3 +49,19 @@ INSERT OR IGNORE INTO account_skips (account_id, game_id) VALUES (?, ?);
 
 -- name: ClearAccountSkips :exec
 DELETE FROM account_skips WHERE account_id = ?;
+
+-- name: ListAccountExtras :many
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+FROM account_extras e
+JOIN games g ON g.id = e.game_id
+WHERE e.account_id = ?
+ORDER BY e.rank;
+
+-- name: ListAllAccountExtras :many
+SELECT account_id, game_id FROM account_extras;
+
+-- name: AddAccountExtra :exec
+INSERT INTO account_extras (account_id, game_id, rank) VALUES (?, ?, ?);
+
+-- name: ClearAccountExtras :exec
+DELETE FROM account_extras WHERE account_id = ?;

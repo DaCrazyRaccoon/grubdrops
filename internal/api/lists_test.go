@@ -166,6 +166,6 @@ func TestLists_DeleteMovesAccountsToShared(t *testing.T) {
 	assert.Equal(t, EventAccounts, recv(t, ch).Name)
 
 	_, b := e.do("GET", "/api/accounts/"+id+"/games", "", nil)
-	assert.JSONEq(t, `{"list_id":null,"skip":[]}`, string(b))
+	assert.JSONEq(t, `{"list_id":null,"skip":[],"extra":[]}`, string(b))
 	assert.Equal(t, accountCountsJSON{ID: id, GameCount: 2}, e.accountCounts(id), "skips cleared: g1 is on Shared too")
 }
