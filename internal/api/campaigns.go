@@ -80,11 +80,15 @@ func (s *server) getCampaign(w http.ResponseWriter, r *http.Request) {
 	if s.d.Board != nil {
 		detail, live = s.d.Board.Campaign(pf, id)
 	}
-	if !live && len(claims) == 0 {
+	// Accounts that don't list the game scan it as a shell row with no drops;
+	// the Discover catalog has them.
+	if len(detail.Drops) == 0 && len(claims) == 0 {
 		if out, ok := s.catalogCampaign(ctx, pf, id); ok {
 			writeJSON(w, http.StatusOK, out)
 			return
 		}
+	}
+	if !live && len(claims) == 0 {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
@@ -199,7 +203,7 @@ func (s *server) getCampaign(w http.ResponseWriter, r *http.Request) {
 }
 
 // catalogCampaign shows a campaign from the cached Discover catalog, for one
-// no account scan sees. Drops carry no account progress. Live is true so the
+// no account scan has drops for. Drops carry no account progress. Live is true so the
 // drawer treats it as a running campaign rather than a claim-log rebuild.
 func (s *server) catalogCampaign(ctx context.Context, pf, id string) (campaignDetailJSON, bool) {
 	if s.d.Discover == nil {

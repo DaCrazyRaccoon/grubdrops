@@ -814,6 +814,8 @@
   "health.msg.step_error": "Error, reintentando",
   "health.msg.preempt": "Cambiando a un drop con más prioridad",
   "health.msg.switch_request": "Cambiando de drop a petición",
+  "health.msg.switch_channel": "Dejando {channel}",
+  "health.msg.channel_blocked": "{channel} bloqueado, cambiando de canal",
   "health.msg.mine_now": "Minar ahora solicitado",
   "health.msg.marked_collected": "Drop marcado como recogido",
   "health.msg.sleep_start": "Horario de descanso, en pausa",

@@ -42,6 +42,8 @@ export const MSG_KEYS: Record<string, string> = {
 	'runner step error; retrying after backoff': 'health.msg.step_error',
 	'runner preempting drop for a higher-ranked campaign': 'health.msg.preempt',
 	'runner switching drop on request': 'health.msg.switch_request',
+	'runner switch channel requested': 'health.msg.switch_channel',
+	'runner watch channel blocked; switching': 'health.msg.channel_blocked',
 	'runner mine now requested': 'health.msg.mine_now',
 	'runner drop marked collected; moving on': 'health.msg.marked_collected',
 	'runner sleep window; stopping until wake': 'health.msg.sleep_start',

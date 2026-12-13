@@ -165,6 +165,15 @@ func TestCampaign_DiscoverCatalogFallback(t *testing.T) {
 	assert.Equal(t, 404, code)
 	code, _ = g.campaign("/api/campaigns/kick/cat1")
 	assert.Equal(t, 404, code)
+
+	// A scan of an account that doesn't list the game holds only a shell row
+	// with no drops; the catalog still fills them in.
+	g.board.Observe(runner.Scan{AccountID: "a1", Platform: "twitch", At: time.Now(), Campaigns: []platform.Campaign{
+		{ID: "cat1", Platform: "twitch", Game: "Marathon", Name: "Launch", Status: "active"},
+	}})
+	code, got = g.campaign("/api/campaigns/twitch/cat1")
+	require.Equal(t, 200, code)
+	require.Len(t, got.Drops, 2, "shell row on the board falls back to the catalog")
 }
 
 func TestClaims_ItemCarriesCampaignID(t *testing.T) {

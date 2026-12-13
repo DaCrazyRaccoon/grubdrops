@@ -322,8 +322,8 @@ func (r *Runner) applyLive(ctx context.Context) bool {
 	watched := r.channel
 	r.mu.Unlock()
 	if (st == StateStarting || st == StateWatching) && r.isBlocked(watched) {
-		slog.Info("runner watch channel now blocked; switching", "kind", "state",
-			"account", r.cfg.AccountID)
+		slog.Info("runner watch channel blocked; switching", "kind", "state",
+			"account", r.cfg.AccountID, "channel", watched)
 		r.switchNow.Store(true)
 		return true
 	}
@@ -503,6 +503,7 @@ func (r *Runner) SwitchChannel() error {
 		r.mu.Unlock()
 		return ErrNotRunning
 	}
+	slog.Info("runner switch channel requested", "kind", "state", "account", r.cfg.AccountID, "channel", r.channel)
 	r.stalled[r.channel] = time.Now().Add(stalledChannelCooldown)
 	r.mu.Unlock()
 	r.switchNow.Store(true)

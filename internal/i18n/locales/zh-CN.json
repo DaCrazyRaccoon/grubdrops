@@ -814,6 +814,8 @@
   "health.msg.step_error": "出错，正在重试",
   "health.msg.preempt": "切换到优先级更高的掉宝",
   "health.msg.switch_request": "按请求切换掉宝",
+  "health.msg.switch_channel": "正在离开 {channel}",
+  "health.msg.channel_blocked": "{channel} 已屏蔽，正在换频道",
   "health.msg.mine_now": "已请求立即挖取",
   "health.msg.marked_collected": "掉宝已标记为已领取",
   "health.msg.sleep_start": "休眠时段，已暂停",
