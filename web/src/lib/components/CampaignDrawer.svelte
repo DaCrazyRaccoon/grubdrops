@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { untrack } from 'svelte';
 	import { api } from '$lib/app';
 	import { ApiError } from '$lib/api/client';
@@ -234,7 +235,7 @@
 							{#each d.accounts as c (c.account_id)}
 								{@const act = cellActions(c)}
 								<span class="cell {c.state}">
-									<span class="who"><PlatformMark platform={c.platform} size="sm" /><span>{c.account_name}</span></span>
+									<span class="who"><AccountLink id={c.account_id} name={c.account_name}><PlatformMark platform={c.platform} size="sm" /><span>{c.account_name}</span></AccountLink></span>
 									{#if c.state === 'accruing' || c.state === 'claimable'}
 										<span class="bar"><i style="width:{cellPct(c, d.required_minutes)}%"></i></span>
 									{/if}

@@ -5,9 +5,13 @@
 	import { api, session } from '$lib/app';
 	import type { UpdateInfo } from '$lib/api/types';
 	import TopBar from '$lib/components/TopBar.svelte';
-	import { LIVE_KEY, NET_KEY } from '$lib/live-context';
+	import { LIVE_KEY, NET_KEY, PANEL_KEY, type AccountPanelCtl } from '$lib/live-context';
 	import { retryUnreachable } from '$lib/retry';
 	import { createLive, type EventSourceLike } from '$lib/stores/live.svelte';
+	import '$lib/styles/settings-ui.css';
+	import { SECTION_LOOK } from '$lib/settings-look';
+	import { ACTIONS_KEY, AccountActions } from './settings/account-actions.svelte';
+	import AccountPanel from './settings/AccountPanel.svelte';
 
 	let { children } = $props();
 
@@ -23,6 +27,16 @@
 
 	const net = $state({ down: false, retryIn: 0 });
 	setContext(NET_KEY, net);
+
+	// One account drawer for the app: any account name opens it.
+	const act = new AccountActions(live);
+	setContext(ACTIONS_KEY, act);
+	setContext<AccountPanelCtl>(PANEL_KEY, { open: (id) => act.openPanel(id) });
+
+	// A removed account closes its drawer.
+	$effect(() => {
+		if (act.open && !live.accounts.some((a) => a.id === act.open)) act.close();
+	});
 
 	let phase = $state<'boot' | 'offline' | 'ready'>('boot');
 	let update = $state<UpdateInfo | null>(null);
@@ -74,6 +88,7 @@
 	<main>
 		{@render children()}
 	</main>
+	<div class="acct-drawer hue-{SECTION_LOOK.accounts.hue}"><AccountPanel {act} /></div>
 {/if}
 
 <style>

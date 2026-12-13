@@ -1,3 +1,4 @@
+import { getContext } from 'svelte';
 import { api } from '$lib/app';
 import { ApiError } from '$lib/api/client';
 import type { Account, PointsMode } from '$lib/api/types';
@@ -18,10 +19,18 @@ function errMsg(e: unknown, fallback: string): string {
 	return e instanceof ApiError && e.body.message ? e.body.message : fallback;
 }
 
+export const ACTIONS_KEY = 'account-actions';
+
+/** The app's AccountActions, set by the app layout. */
+export function getAccountActions(): AccountActions {
+	return getContext<AccountActions>(ACTIONS_KEY);
+}
+
 /**
- * Settings > Accounts state shared by the rows, their ⋯ menus and the detail
- * drawer. Every action calls the API; the server decides whether the runner
- * restarts, and the live store's events carry the result back.
+ * Account drawer state, one per app: Settings > Accounts rows, their ⋯ menus
+ * and the drawer the layout mounts. Every action calls the API; the server
+ * decides whether the runner restarts, and the live store's events carry the
+ * result back.
  */
 export class AccountActions {
 	/** Account whose drawer is open. */
@@ -40,6 +49,8 @@ export class AccountActions {
 	notes = $state<Record<string, Note>>({});
 	/** Blocked channels per account, loaded when its Mining panel opens. */
 	blocked = $state<Record<string, string[]>>({});
+	/** A sign-in flow in the drawer is creating or saving. */
+	busy = $state(false);
 
 	private live: LiveStore;
 
@@ -288,19 +299,22 @@ export class AccountActions {
 		}
 	}
 
-	async blockChannel(a: Account, channel: string): Promise<void> {
-		const k = `${a.id}:chan`;
+	/** Blocks channel; a failure shows on the Channel row (chan) or the Blocked channels row (blk). True once saved. */
+	async blockChannel(a: Account, channel: string, kind: 'chan' | 'blk' = 'chan'): Promise<boolean> {
+		const k = `${a.id}:${kind}`;
 		try {
 			await api.blockChannel(a.id, channel);
 			delete this.notes[k];
 			await this.loadBlocked(a);
+			return true;
 		} catch (e) {
 			this.notes[k] = { tone: 'bad', text: errMsg(e, t('accounts.block_failed')) };
+			return false;
 		}
 	}
 
 	async unblockChannel(a: Account, channel: string): Promise<void> {
-		const k = `${a.id}:chan`;
+		const k = `${a.id}:blk`;
 		try {
 			await api.unblockChannel(a.id, channel);
 			delete this.notes[k];

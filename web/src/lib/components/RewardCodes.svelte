@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { api } from '$lib/app';
 	import type { RewardCode, RewardCodeState } from '$lib/api/types';
 	import CopyCommand from '$lib/components/CopyCommand.svelte';
@@ -64,7 +65,7 @@
 						<div class="t">{c.name}</div>
 						<div class="c">
 							{#if c.game}<span>{c.game}</span>{/if}
-							<span class="acct"><PlatformMark platform="twitch" size="sm" />{c.account_name}</span>
+							<span class="acct"><AccountLink id={c.account_id} name={c.account_name}><PlatformMark platform="twitch" size="sm" />{c.account_name}</AccountLink></span>
 							{#if left}<span class="exp">{t(left.key, { n: left.n })}</span>{/if}
 						</div>
 					</div>

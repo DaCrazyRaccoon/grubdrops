@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { etaShort, formatInt, untilShort } from '$lib/format';
 	import { cardCampaign, foldRows, waitBadge, waitLine, type AccountRow, type GameCard } from '$lib/home';
 	import { api } from '$lib/app';
@@ -126,7 +127,7 @@
 				{#each list as r (r.runner.account_id)}
 					{@const c = r.runner.current}
 					<div class="acct">
-						<div class="who"><PlatformMark platform={r.runner.platform} /><b>{r.runner.account_name}</b></div>
+						<div class="who"><AccountLink id={r.runner.account_id} name={r.runner.account_name}><PlatformMark platform={r.runner.platform} /><b>{r.runner.account_name}</b></AccountLink></div>
 						{#if c}
 							<div class="drop">
 								<div class="l">

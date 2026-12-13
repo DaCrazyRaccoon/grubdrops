@@ -7,6 +7,7 @@
 	import { t } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
 	import type { AccountActions } from './account-actions.svelte';
+	import AccountExtra from './AccountExtra.svelte';
 	import AccountDanger from './AccountDanger.svelte';
 	import AccountLogin from './AccountLogin.svelte';
 	import AccountMining from './AccountMining.svelte';
@@ -17,7 +18,7 @@
 	 * Detail drawer for one account: header with rename, then Login, Mining,
 	 * Channel points and Danger. Clicking another row swaps the account.
 	 */
-	let { act, busy = $bindable(false) }: { act: AccountActions; busy?: boolean } = $props();
+	let { act }: { act: AccountActions } = $props();
 
 	const live = getLive();
 	const a = $derived(live.accounts.find((x) => x.id === act.open));
@@ -105,9 +106,10 @@
 						<p class="ln" class:bad={st === 'signed_out'}>{accountLine(a, r)}</p>
 					</div>
 				</div>
-				<AccountLogin {act} {a} bind:busy />
+				<AccountLogin {act} {a} />
 				<AccountMining {act} {a} {r} />
 				<AccountPoints {act} {a} />
+				<AccountExtra {act} {a} />
 				<AccountDanger {act} {a} />
 			</div>
 		{/key}

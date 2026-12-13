@@ -14,20 +14,17 @@
 	import { SECTION_LOOK, needLoginCount } from '$lib/settings-look';
 	import { moveItem } from '$lib/upnext';
 	import { reorder } from '$lib/drag';
-	import { AccountActions } from './account-actions.svelte';
+	import { getAccountActions } from './account-actions.svelte';
 	import AccountMenu from './AccountMenu.svelte';
-	import AccountPanel from './AccountPanel.svelte';
 	import SectionHead from './SectionHead.svelte';
 
 	const live = getLive();
-	const act = new AccountActions(live);
+	const act = getAccountActions();
 
 	// New accounts sign in through the dialog; its half-made account stays out of the rows.
 	let adding = $state<Platform | null>(null);
 	let addId = $state('');
 	let dlg = $state<HTMLDialogElement | null>(null);
-	// A sign-in flow in the drawer is creating or saving.
-	let busy = $state(false);
 	let addError = $state('');
 
 	const runnerOf = (id: string) => live.runners.find((r) => r.account_id === id);
@@ -41,11 +38,6 @@
 	const listed = $derived(live.accounts.filter(shown));
 	const rows = $derived(drag ? moveItem(listed, drag.from, drag.to) : listed);
 	const needLogin = $derived(needLoginCount(listed, live.runners));
-
-	// A removed account closes its drawer.
-	$effect(() => {
-		if (act.open && !live.accounts.some((a) => a.id === act.open)) act.close();
-	});
 
 	// ?account=<id>, from a bell row, opens that account's drawer once the accounts load.
 	$effect(() => {
@@ -97,7 +89,7 @@
 	};
 
 	function openAdd(kind: Platform = 'twitch'): void {
-		if (busy) return;
+		if (act.busy) return;
 		act.menu = null;
 		act.close();
 		addError = '';
@@ -147,7 +139,7 @@
 			{#if needLogin > 0}<span class="chip warn">{tn('settings.chip_need_login', needLogin)}</span>{/if}
 		{/snippet}
 		{#snippet right()}
-			<button type="button" class="btn tint" disabled={busy} onclick={() => openAdd()}>
+			<button type="button" class="btn tint" disabled={act.busy} onclick={() => openAdd()}>
 				<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t('accounts.add')}
 			</button>
 		{/snippet}
@@ -193,7 +185,7 @@
 				{#if n}<small class="note {n.tone}" role={n.tone === 'bad' ? 'alert' : 'status'}>{n.text}</small>{/if}
 				<span class="st {st}">{t(STATUS_KEYS[st])}</span>
 				{#if acts.includes('login')}
-					<button type="button" class="btn primary fix" disabled={busy} onclick={() => act.startLogin(a)}>
+					<button type="button" class="btn primary fix" disabled={act.busy} onclick={() => act.startLogin(a)}>
 						<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>{t('accounts.log_in_again')}
 					</button>
 				{/if}
@@ -207,7 +199,6 @@
 			</div>
 		{/each}
 	</div>
-	<AccountPanel {act} bind:busy />
 </section>
 
 <dialog
@@ -274,8 +265,7 @@
 		font-size: 12.5px;
 		margin: 0;
 	}
-	.i,
-	#accounts :global(.i) {
+	.i {
 		width: 14px;
 		height: 14px;
 		fill: none;
@@ -285,8 +275,7 @@
 		stroke-linejoin: round;
 		flex: none;
 	}
-	.ico,
-	#accounts :global(.ico) {
+	.ico {
 		width: 30px;
 		height: 30px;
 		display: grid;
@@ -298,179 +287,22 @@
 		color: var(--t2);
 		cursor: pointer;
 	}
-	.ico:hover,
-	#accounts :global(.ico:hover:not(:disabled)) {
+	.ico:hover {
 		background: var(--surface-3);
 		color: var(--text);
 	}
-	.ico:focus-visible,
-	#accounts :global(.ico:focus-visible),
-	#accounts :global(.lnk:focus-visible) {
+	.ico:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
-	#accounts :global(.btn.primary),
 	.add :global(.btn.primary) {
 		background: var(--accent-strong);
 		border-color: var(--accent-strong);
 		color: #fff;
 	}
-	#accounts :global(.btn.primary:hover:not(:disabled)),
 	.add :global(.btn.primary:hover:not(:disabled)) {
 		background: color-mix(in srgb, var(--accent-strong) 85%, #fff);
 		border-color: color-mix(in srgb, var(--accent-strong) 85%, #fff);
-	}
-	#accounts :global(.av) {
-		width: 32px;
-		height: 32px;
-		border-radius: 50%;
-		display: grid;
-		place-items: center;
-		flex: none;
-		font-size: 12px;
-		font-weight: 600;
-		background: var(--surface-3);
-		color: var(--text);
-		position: relative;
-	}
-	#accounts :global(.av.twitch) {
-		color: var(--twitch-av);
-		background: color-mix(in srgb, var(--twitch) 18%, transparent);
-	}
-	#accounts :global(.av.kick) {
-		color: var(--kick-fg);
-		background: color-mix(in srgb, var(--kick) 14%, transparent);
-	}
-	#accounts :global(.av img) {
-		width: 100%;
-		height: 100%;
-		border-radius: 50%;
-		object-fit: cover;
-	}
-	#accounts :global(.av .mk) {
-		position: absolute;
-		right: -3px;
-		bottom: -3px;
-		display: grid;
-		border-radius: 4px;
-		box-shadow: 0 0 0 2px var(--surface);
-	}
-	#accounts :global(.st) {
-		font-size: 12px;
-		font-weight: 500;
-		padding: 2px 8px;
-		border-radius: 10px;
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		white-space: nowrap;
-		color: var(--t2);
-		background: var(--surface-3);
-	}
-	#accounts :global(.st::before) {
-		content: '';
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: currentColor;
-	}
-	#accounts :global(.st.mining),
-	#accounts :global(.st.force_watching) {
-		color: var(--green);
-		background: var(--green-soft);
-	}
-	#accounts :global(.st.sleep_window) {
-		color: var(--accent);
-		background: var(--accent-soft);
-	}
-	#accounts :global(.st.signed_out) {
-		color: var(--red);
-		background: var(--red-soft);
-	}
-	#accounts :global(.st.paused) {
-		color: var(--amber);
-		background: var(--amber-soft);
-	}
-	#accounts :global(.lnk) {
-		border: 0;
-		background: none;
-		padding: 0;
-		font: inherit;
-		color: var(--accent);
-		text-decoration: underline;
-		cursor: pointer;
-	}
-	#accounts :global(a.lnk) {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		font-size: 13px;
-		justify-self: start;
-	}
-	#accounts :global(.note) {
-		font-size: 12.5px;
-		margin: 0;
-	}
-	#accounts :global(.note.ok) {
-		color: var(--green);
-	}
-	#accounts :global(.note.wait) {
-		color: var(--t2);
-	}
-	#accounts :global(.note.bad) {
-		color: var(--red);
-	}
-	#accounts :global(.mono) {
-		font-family: var(--mono);
-		font-variant-numeric: tabular-nums;
-	}
-	/* Drawer sections. */
-	#accounts :global(.sec) {
-		display: grid;
-		gap: 12px;
-		min-width: 0;
-	}
-	#accounts :global(.sh) {
-		margin: 0;
-		font-size: 11px;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--t3);
-	}
-	#accounts :global(.opt) {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-width: 0;
-	}
-	#accounts :global(.opt .lbl b) {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-	}
-	#accounts :global(.lbl .lnk) {
-		font-size: 12.5px;
-	}
-	#accounts :global(.kv) {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr);
-		gap: 6px 16px;
-		margin: 0;
-		font-size: 13px;
-	}
-	#accounts :global(.kv dt) {
-		color: var(--t3);
-	}
-	#accounts :global(.kv dd) {
-		margin: 0;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	#accounts :global(.acts) {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
 	}
 	.acct {
 		cursor: pointer;
@@ -581,25 +413,6 @@
 		color: color-mix(in srgb, var(--red) 55%, var(--text));
 	}
 
-	@media (max-width: 520px) {
-		#accounts :global(.kv) {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 0;
-		}
-		#accounts :global(.kv dd + dt) {
-			margin-top: 8px;
-		}
-		#accounts :global(.opt) {
-			flex-wrap: wrap;
-		}
-		#accounts :global(.opt > .lbl) {
-			flex: 1 1 180px;
-		}
-		#accounts :global(.opt > .btn),
-		#accounts :global(.opt > .acts) {
-			margin-left: auto;
-		}
-	}
 	@media (max-width: 720px) {
 		.acct {
 			gap: 10px 12px;

@@ -6,7 +6,7 @@
 	import type { AccountActions } from './account-actions.svelte';
 
 	/** Login: session health, check now, and the sign-in flow to log in again. */
-	let { act, a, busy = $bindable(false) }: { act: AccountActions; a: Account; busy?: boolean } = $props();
+	let { act, a }: { act: AccountActions; a: Account } = $props();
 
 	let now = $state(Date.now());
 	$effect(() => {
@@ -46,7 +46,7 @@
 	{#if flowing}
 		<div class="flow-box">
 			<AccountFlow
-				bind:busy
+				bind:busy={act.busy}
 				kind={a.platform}
 				existing={a.id}
 				onclose={() => (act.relogin = null)}
@@ -64,7 +64,7 @@
 				type="button"
 				class="btn"
 				class:primary={a.needs_login}
-				disabled={busy}
+				disabled={act.busy}
 				onclick={() => {
 					failed = '';
 					act.relogin = a.id;

@@ -23,11 +23,7 @@
 
 	const chan = $derived(act.note(a.id, 'chan'));
 	const watching = $derived(r?.state === 'watching' && r.channel ? r.channel : null);
-	const blocked = $derived(act.blocked[a.id] ?? []);
 	let asking = $state(false);
-	$effect(() => {
-		void act.loadBlocked(a);
-	});
 	$effect(() => {
 		if (!watching) asking = false;
 	});
@@ -63,7 +59,7 @@
 			<b id="gl-{a.id}">{t('accounts.game_list')}<NewPill since="2.5" /><SaveMark mark={act.marks[fieldKey(a.id, 'list')]} /></b>
 			<small
 				>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}· {t('games.skips', { n: a.skip_count })}{/if}{#if a.extra_count > 0}{' '}· {t('games.extras', { n: a.extra_count })}{/if} ·
-				<button type="button" class="lnk" onclick={edit}>{t('games.customize')}</button></small
+				<button type="button" class="lnk" aria-label={t('accounts.games_title', { name: a.name })} onclick={edit}>{t('games.edit')}</button></small
 			>
 		</div>
 		<ListSelect
@@ -137,18 +133,6 @@
 			</div>
 		</div>
 	{/if}
-	{#if blocked.length > 0}
-		<div class="opt">
-			<div class="lbl">
-				<b>{t('accounts.blocked_h')}<NewPill since="2.5" /></b>
-				<small class="blk">
-					{#each blocked as c (c)}
-						<span class="tag">{c}<button type="button" class="x" aria-label={t('accounts.unblock', { channel: c })} onclick={() => act.unblockChannel(a, c)}>×</button></span>
-					{/each}
-				</small>
-			</div>
-		</div>
-	{/if}
 </section>
 
 <dialog class="dlg" bind:this={dlg} aria-labelledby="ag-{a.id}" onclose={() => (editing = false)} onclick={(e) => e.target === dlg && dlg?.close()}>
@@ -171,25 +155,6 @@
 </dialog>
 
 <style>
-	.blk {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-	.tag {
-		padding: 2px 8px;
-		border: 1px solid var(--border);
-		border-radius: 999px;
-		color: var(--text);
-	}
-	.x {
-		margin-left: 4px;
-		padding: 0 2px;
-		border: 0;
-		background: none;
-		color: inherit;
-		cursor: pointer;
-	}
 	.dim {
 		color: var(--t3) !important;
 	}

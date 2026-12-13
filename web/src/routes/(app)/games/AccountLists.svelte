@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { api } from '$lib/app';
 	import type { Account, GameList } from '$lib/api/types';
 	import { onList } from '$lib/account-games';
@@ -115,17 +116,21 @@
 			<li class="ri top">
 				<PlatformMark platform={a.platform} />
 				<span class="who">
-					<b>{a.name}</b>
-					{#if drafting === `a:${a.id}`}
-						{@render draftTag(draft ?? 0)}
-					{:else}
-						<small class:own={a.skip_count > 0 || a.extra_count > 0}
-							>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}<span class="nw">· {t('games.skips', { n: a.skip_count })}</span>{/if}{#if a.extra_count > 0}{' '}<span class="nw">· {t('games.extras', { n: a.extra_count })}</span>{/if}</small
+					<AccountLink id={a.id} name={a.name}><b>{a.name}</b></AccountLink>
+					<span class="cnt">
+						{#if drafting === `a:${a.id}`}
+							{@render draftTag(draft ?? 0)}
+						{:else}
+							<small class:own={a.skip_count > 0 || a.extra_count > 0}
+								>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}<span class="nw">· {t('games.skips', { n: a.skip_count })}</span>{/if}{#if a.extra_count > 0}{' '}<span class="nw">· {t('games.extras', { n: a.extra_count })}</span>{/if}</small
+							>
+						{/if}
+						<button type="button" class="lnk sm" aria-label={t('accounts.games_title', { name: a.name })} onclick={() => show({ kind: 'skips', account: a })}
+							>{t('games.edit')}</button
 						>
-					{/if}
+					</span>
 					<span class="ctl">
 						<ListSelect value={a.list_id} label={t('games.list_for', { name: a.name })} disabled={busy === a.id} onpick={(id) => setList(a, id)} />
-						<button type="button" class="lnk sm" onclick={() => show({ kind: 'skips', account: a })}>{t('games.customize')}</button>
 					</span>
 					{#if failed === a.id}<small class="bad" role="alert">{t('accounts.games_failed')}</small>{/if}
 				</span>
@@ -236,6 +241,15 @@
 	}
 	.nw {
 		white-space: nowrap;
+	}
+	.cnt {
+		justify-self: stretch;
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+	.cnt .lnk {
+		margin-left: auto;
 	}
 	.who small.bad {
 		color: var(--red);

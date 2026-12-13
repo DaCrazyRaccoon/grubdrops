@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ForceChannel, Runner } from '$lib/api/types';
-import { knownIds, moveChannel, parseChannel, toPut, togglePick, watchingIds } from './force-watch';
+import { blockName, knownIds, moveChannel, parseChannel, toPut, togglePick, watchingIds } from './force-watch';
 
 const ch = (channel: string, platform: 'twitch' | 'kick' = 'twitch', accounts: string[] = []): ForceChannel => ({
 	platform,
@@ -101,5 +101,19 @@ describe('watchingIds', () => {
 	it('falls back to the server list before runners load', () => {
 		const c = { ...ch('keshaeuw'), watching: ['a2'] };
 		expect(watchingIds(c, [])).toEqual(['a2']);
+	});
+});
+
+describe('blockName', () => {
+	it('takes a bare name, an @name or a link of the same platform', () => {
+		expect(blockName(' Werzic ', 'kick')).toBe('werzic');
+		expect(blockName('@some-one', 'kick')).toBe('some-one');
+		expect(blockName('https://www.twitch.tv/Keshaeuw', 'twitch')).toBe('keshaeuw');
+	});
+	it('rejects the other platform, bad names and empty input', () => {
+		expect(blockName('kick.com/xqc', 'twitch')).toBeNull();
+		expect(blockName('some-one', 'twitch')).toBeNull();
+		expect(blockName('a', 'kick')).toBeNull();
+		expect(blockName('   ', 'kick')).toBeNull();
 	});
 });

@@ -23,6 +23,14 @@ export function parseChannel(raw: string): { platform: Platform; name: string } 
 	return { platform, name };
 }
 
+/** A channel to block on a platform's account: a bare name or that platform's link. Null when it is neither. */
+export function blockName(raw: string, platform: Platform): string | null {
+	const p = parseChannel(raw);
+	if (p) return p.platform === platform ? p.name : null;
+	const name = raw.trim().replace(/^@/, '').toLowerCase();
+	return NAME[platform].test(name) ? name : null;
+}
+
 /** New list with item i swapped with its neighbour d (-1 up, 1 down). Out of range returns a plain copy. */
 export function moveChannel<T>(list: readonly T[], i: number, d: number): T[] {
 	const out = list.slice();

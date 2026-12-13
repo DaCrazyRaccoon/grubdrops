@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { goto } from '$app/navigation';
 	import type { PointsRead } from '$lib/api/types';
 	import CampaignDrawer, { type CampaignTarget } from '$lib/components/CampaignDrawer.svelte';
@@ -294,7 +295,7 @@
 					<ul class="not-mining" aria-label={t('home.not_mining')}>
 						{#each idle as a (a.id)}
 							<li>
-								<PlatformMark platform={a.platform} /><span class="who">{a.name}</span><i class="sd {a.state}"></i><span
+								<PlatformMark platform={a.platform} /><AccountLink id={a.id} name={a.name}><span class="who">{a.name}</span></AccountLink><i class="sd {a.state}"></i><span
 									>{t(IDLE_KEYS[a.state])}</span
 								>
 							</li>
@@ -326,7 +327,7 @@
 											<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"
 												><path d="m2.5 6.3 2.3 2.3L9.5 3.8" stroke-linecap="round" stroke-linejoin="round" /></svg
 											>
-											<span class="nm">{c.benefit_name}<span>{c.account_name}</span></span>
+											<span class="nm">{c.benefit_name}<AccountLink id={c.account_id} name={c.account_name}><span>{c.account_name}</span></AccountLink></span>
 											<span class="tm">{when(c.claimed_at, s.key)}</span>
 										</li>
 									{/each}

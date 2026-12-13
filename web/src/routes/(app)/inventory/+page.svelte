@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { api } from '$lib/app';
 	import type { Claim, ClaimsQuery, ClaimsResp } from '$lib/api/types';
@@ -273,7 +274,7 @@
 				{#each groups as g (g.runner.account_id)}
 					<div class="panel">
 						<div class="pg-h">
-							<span class="pg-acct"><PlatformMark platform={g.runner.platform} size="sm" /><span>{g.runner.account_name}</span></span>
+							<span class="pg-acct"><AccountLink id={g.runner.account_id} name={g.runner.account_name}><PlatformMark platform={g.runner.platform} size="sm" /><span>{g.runner.account_name}</span></AccountLink></span>
 							<span class="pg-st" class:on={!!g.current}>{groupLine(g)}</span>
 						</div>
 						{#each g.rows as p (p.target.benefit_id)}
@@ -383,7 +384,7 @@
 							{#if removed(c)}
 								<span class="gone">{t('inventory.removed_account')}</span>
 							{:else}
-								<span class="acct">{#if pf}<PlatformMark platform={pf} size="sm" />{/if}{c.account_name}</span>
+								<span class="acct"><AccountLink id={c.account_id} name={c.account_name}>{#if pf}<PlatformMark platform={pf} size="sm" />{/if}{c.account_name}</AccountLink></span>
 							{/if}
 						</span>
 						<span class="tm">{claimStamp(c.claimed_at, now, prefs.zone, prefs.fmt)}</span>
@@ -585,7 +586,7 @@
 		font-size: 13px;
 		font-weight: 500;
 	}
-	.pg-acct > span:last-child {
+	.pg-acct span:last-child {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;

@@ -18,3 +18,14 @@ export interface NetState {
 export function getNet(): NetState {
 	return getContext<NetState>(NET_KEY);
 }
+
+export const PANEL_KEY = 'account-panel';
+
+/** Opens an account's drawer from any page; set by the app layout. */
+export interface AccountPanelCtl {
+	open(id: string): void;
+}
+
+export function getAccountPanel(): AccountPanelCtl | undefined {
+	return getContext<AccountPanelCtl | undefined>(PANEL_KEY);
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { api } from '$lib/app';
 	import { reorder } from '$lib/drag';
 	import { etaShort } from '$lib/format';
@@ -129,7 +130,7 @@
 							<span class="gn">{g.game} <span class="cnt">· {tn('games.drops_open', g.drops)}</span></span>
 							<span class="meta">
 								{tn('inventory.upnext_campaigns', g.campaigns.length)} ·
-								{#each g.accounts as a, j (a.id)}{j ? ', ' : ''}<span class="pf-name {a.platform}">{a.name}</span>{/each}
+								{#each g.accounts as a, j (a.id)}{j ? ', ' : ''}<AccountLink id={a.id} name={a.name}><span class="pf-name {a.platform}">{a.name}</span></AccountLink>{/each}
 							</span>
 						</span>
 						<span class="left"><b>{etaShort(g.minutesLeft)}</b><small>{t('inventory.upnext_to_watch')}</small></span>

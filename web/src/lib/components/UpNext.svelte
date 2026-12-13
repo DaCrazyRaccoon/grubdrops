@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { sleepLine } from '$lib/accounts';
 	import { api } from '$lib/app';
 	import { etaShort, nextScanMin } from '$lib/format';
@@ -158,7 +159,7 @@
 		{@const fold = foldQueue(full, open[q.accountId] === true)}
 		{@const why = mineWhy(q, r)}
 		<div class="acct">
-			<PlatformMark platform={q.platform} size="sm" /><span class="pf-name {q.platform}">{q.accountName}</span>
+			<PlatformMark platform={q.platform} size="sm" /><AccountLink id={q.accountId} name={q.accountName}><span class="pf-name {q.platform}">{q.accountName}</span></AccountLink>
 			{#if why !== null}
 				<span class="chip off" title={why}>{t('settings.unavailable')}<span class="vh">: {why}</span></span>
 			{:else}
@@ -211,7 +212,7 @@
 							<div class="g">{item.game} · {item.campaign_name}</div>
 						{/if}
 						<div class="m">
-							<span class="pf-name {q.platform}">{q.accountName}</span> ·
+							<AccountLink id={q.accountId} name={q.accountName}><span class="pf-name {q.platform}">{q.accountName}</span></AccountLink> ·
 							{after
 								? t('upnext.meta_after', { min: item.required_minutes, drop: after })
 								: t('upnext.meta', { min: item.required_minutes })}

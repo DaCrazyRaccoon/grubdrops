@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { tick, untrack } from 'svelte';
 	import { api } from '$lib/app';
 	import { ApiError } from '$lib/api/client';
@@ -142,7 +143,7 @@
 								<div class="t">{g.campaign_name || g.game}</div>
 								<div class="c">
 									{#if g.campaign_name && g.game}<span>{g.game}</span>{/if}
-									<span class="acct"><PlatformMark platform={g.platform} size="sm" />{g.account_name}</span>
+									<span class="acct"><AccountLink id={g.account_id} name={g.account_name}><PlatformMark platform={g.platform} size="sm" />{g.account_name}</AccountLink></span>
 									{#if g.expired}<span class="tag">{t('needslink.expired')}</span>{/if}
 								</div>
 							</div>

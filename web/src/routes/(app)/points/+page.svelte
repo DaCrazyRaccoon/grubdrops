@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AccountLink from '$lib/components/AccountLink.svelte';
 	import { onDestroy } from 'svelte';
 	import { api } from '$lib/app';
 	import type { Account, ForceChannel, Platform, PointsMode } from '$lib/api/types';
@@ -248,7 +249,7 @@
 				{@const sum = pointsTotal(live.points, a.id)}
 				<div class="acc" class:paused={!a.enabled} class:on={st.on}>
 					<div class="top">
-						<b class="pf-name {a.platform}">{a.name}</b>
+						<AccountLink id={a.id} name={a.name}><b class="pf-name {a.platform}">{a.name}</b></AccountLink>
 						{#if sum !== null}<span class="sum" class:stale={freshTone(f) !== ''}
 								>{formatInt(sum)}<small>{t('points.pts')}</small></span
 							>{/if}

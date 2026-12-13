@@ -1,0 +1,621 @@
+/*
+ * Settings controls (rows, switches, buttons, chips, inputs) and the account
+ * drawer, which the app layout mounts in .acct-drawer so it opens on any page.
+ * The doubled :is() keeps the specificity these rules had as scoped Svelte
+ * rules on the Settings page.
+ */
+/* Text only screen readers announce. */
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .vh {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .tile {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	color: var(--hue);
+	background: color-mix(in srgb, var(--hue) var(--soft), transparent);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .tile.sm {
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 18px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	color: var(--t2);
+	background: var(--surface-3);
+	white-space: nowrap;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip.ok {
+	color: var(--green);
+	background: var(--green-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip.bad {
+	color: var(--chip-bad);
+	background: var(--red-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip.warn {
+	color: var(--amber);
+	background: var(--amber-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip.info {
+	color: var(--blue);
+	background: var(--blue-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip.off {
+	color: var(--t3);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .chip.off::before {
+	background: transparent;
+	box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* A nav jump lands a section 40px under the 52px top bar. */
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) section.set {
+	scroll-margin-top: 92px;
+	padding-bottom: 36px;
+	margin-bottom: 36px;
+	border-bottom: 1px solid var(--border-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) section.set:last-child {
+	border-bottom: 0;
+	margin-bottom: 0;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .panel {
+	border: 1px solid var(--border-soft);
+	border-radius: 10px;
+	background: var(--surface);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 12px 16px;
+	min-width: 0;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .row + .row {
+	border-top: 1px solid var(--border-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .lbl {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .lbl b {
+	display: block;
+	font-weight: 500;
+	font-size: 13.5px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .lbl small {
+	display: block;
+	color: var(--t2);
+	font-size: 12.5px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .lbl small.bad,
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .feedback.bad {
+	color: var(--red);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	padding: 5px 12px;
+	border-radius: 7px;
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	color: var(--text);
+	white-space: nowrap;
+	cursor: pointer;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn:hover:not(:disabled) {
+	border-color: var(--t2);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn.tint {
+	color: var(--hue);
+	border-color: color-mix(in srgb, var(--hue) 45%, transparent);
+	background: color-mix(in srgb, var(--hue) 10%, transparent);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn.tint:hover:not(:disabled) {
+	border-color: var(--hue);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn:focus-visible,
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw:focus-visible,
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .seg button:focus-visible,
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) summary:focus-visible {
+	outline: 2px solid var(--hue);
+	outline-offset: 2px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sel {
+	height: 32px;
+	padding: 0 30px 0 10px;
+	border: 1px solid var(--border);
+	border-radius: 7px;
+	background: var(--surface-2)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3acb7' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+		no-repeat right 9px center / 14px;
+	color: var(--text);
+	font: 13px var(--font);
+	appearance: none;
+	min-width: 0;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sel:focus {
+	outline: 0;
+	border-color: var(--hue);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--hue) 22%, transparent);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .seg {
+	display: inline-flex;
+	padding: 2px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--bg);
+	flex: none;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .seg button {
+	border: 0;
+	background: none;
+	padding: 4px 12px;
+	border-radius: 6px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--t2);
+	cursor: pointer;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .seg button[aria-pressed='true'] {
+	background: color-mix(in srgb, var(--fill) 18%, var(--surface-2));
+	color: var(--text);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 55%, transparent);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw {
+	position: relative;
+	width: 34px;
+	height: 20px;
+	border-radius: 10px;
+	border: 1px solid var(--dim);
+	background: var(--surface-3);
+	flex: none;
+	padding: 0;
+	cursor: pointer;
+	transition:
+		background 0.15s,
+		border-color 0.15s;
+}
+/* About a 44px tap area without a bigger switch. */
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw::before {
+	content: '';
+	position: absolute;
+	inset: -12px -8px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--t2);
+	transition:
+		transform 0.15s,
+		background 0.15s;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw[aria-checked='true'] {
+	background: var(--fill);
+	border-color: var(--fill);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw[aria-checked='true']::after {
+	transform: translateX(14px);
+	background: var(--knob);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .field {
+	display: grid;
+	gap: 6px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .field label {
+	font-size: 12.5px;
+	font-weight: 500;
+	color: var(--t2);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inp {
+	height: 34px;
+	padding: 0 10px;
+	border: 1px solid var(--border);
+	border-radius: 7px;
+	background: var(--bg);
+	color: var(--text);
+	font: 12.5px var(--mono);
+	min-width: 0;
+	width: 100%;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inp:focus {
+	outline: 0;
+	border-color: var(--hue);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--hue) 22%, transparent);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inp:disabled {
+	color: var(--t3);
+	background: var(--surface);
+	cursor: not-allowed;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inp::placeholder {
+	color: var(--t3);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inline {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .card-body {
+	padding: 14px 16px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .card-body + .card-body {
+	border-top: 1px solid var(--border-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .card-title {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .card-title b {
+	font-size: 13.5px;
+	font-weight: 500;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .tag {
+	font-size: 12px;
+	padding: 1px 7px;
+	border-radius: 10px;
+	color: var(--t2);
+	background: var(--surface-3);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .tag.ok {
+	color: var(--green);
+	background: var(--green-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .tag.soon {
+	color: var(--accent);
+	background: var(--accent-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .two {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .feedback {
+	font-size: 12px;
+	color: var(--green);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sub-h {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 22px 0 8px;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--t2);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .row + .card-body {
+	border-top: 1px solid var(--border-soft);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) details.adv {
+	margin-top: 18px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) details.adv > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--t2);
+	list-style: none;
+	cursor: pointer;
+	border-radius: 4px;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) details.adv > summary::-webkit-details-marker {
+	display: none;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) details.adv > summary::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) details.adv[open] > summary::before {
+	transform: rotate(45deg);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) details.adv > summary:hover {
+	color: var(--text);
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sw:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+@media (max-width: 720px) {
+	/* 40px under the top bar and the pill row. */
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) section.set {
+		scroll-margin-top: calc(var(--top-h) + 88px);
+	}
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .row {
+		flex-wrap: wrap;
+		padding: 12px 14px;
+	}
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .lbl {
+		flex: 1 1 180px;
+	}
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .two {
+		grid-template-columns: 1fr;
+	}
+	/* Touch: controls reach about 36 to 40px. */
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .btn {
+		padding: 8px 14px;
+	}
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .seg button {
+		padding: 7px 14px;
+	}
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .sel {
+		height: 38px;
+	}
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inp {
+		height: 40px;
+	}
+}
+:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inline.wrap {
+	flex-wrap: wrap;
+}
+@media (max-width: 420px) {
+	:is(.settings, .acct-drawer):is(.settings, .acct-drawer) .inline.wrap .btn {
+		width: 100%;
+		justify-content: center;
+	}
+}
+
+/* Account rows and the account drawer. */
+:is(#accounts, .acct-drawer) .i {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	flex: none;
+}
+:is(#accounts, .acct-drawer) .ico {
+	width: 30px;
+	height: 30px;
+	display: grid;
+	place-items: center;
+	flex: none;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--t2);
+	cursor: pointer;
+}
+:is(#accounts, .acct-drawer) .ico:hover:not(:disabled) {
+	background: var(--surface-3);
+	color: var(--text);
+}
+:is(#accounts, .acct-drawer) .ico:focus-visible,
+:is(#accounts, .acct-drawer) .lnk:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+:is(#accounts, .acct-drawer) .btn.primary {
+	background: var(--accent-strong);
+	border-color: var(--accent-strong);
+	color: #fff;
+}
+:is(#accounts, .acct-drawer) .btn.primary:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--accent-strong) 85%, #fff);
+	border-color: color-mix(in srgb, var(--accent-strong) 85%, #fff);
+}
+:is(#accounts, .acct-drawer) .av {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	flex: none;
+	font-size: 12px;
+	font-weight: 600;
+	background: var(--surface-3);
+	color: var(--text);
+	position: relative;
+}
+:is(#accounts, .acct-drawer) .av.twitch {
+	color: var(--twitch-av);
+	background: color-mix(in srgb, var(--twitch) 18%, transparent);
+}
+:is(#accounts, .acct-drawer) .av.kick {
+	color: var(--kick-fg);
+	background: color-mix(in srgb, var(--kick) 14%, transparent);
+}
+:is(#accounts, .acct-drawer) .av img {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+}
+:is(#accounts, .acct-drawer) .av .mk {
+	position: absolute;
+	right: -3px;
+	bottom: -3px;
+	display: grid;
+	border-radius: 4px;
+	box-shadow: 0 0 0 2px var(--surface);
+}
+:is(#accounts, .acct-drawer) .st {
+	font-size: 12px;
+	font-weight: 500;
+	padding: 2px 8px;
+	border-radius: 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+	color: var(--t2);
+	background: var(--surface-3);
+}
+:is(#accounts, .acct-drawer) .st::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+:is(#accounts, .acct-drawer) .st.mining,
+:is(#accounts, .acct-drawer) .st.force_watching {
+	color: var(--green);
+	background: var(--green-soft);
+}
+:is(#accounts, .acct-drawer) .st.sleep_window {
+	color: var(--accent);
+	background: var(--accent-soft);
+}
+:is(#accounts, .acct-drawer) .st.signed_out {
+	color: var(--red);
+	background: var(--red-soft);
+}
+:is(#accounts, .acct-drawer) .st.paused {
+	color: var(--amber);
+	background: var(--amber-soft);
+}
+:is(#accounts, .acct-drawer) .lnk {
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	color: var(--accent);
+	text-decoration: underline;
+	cursor: pointer;
+}
+:is(#accounts, .acct-drawer) a.lnk {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 13px;
+	justify-self: start;
+}
+:is(#accounts, .acct-drawer) .note {
+	font-size: 12.5px;
+	margin: 0;
+}
+:is(#accounts, .acct-drawer) .note.ok {
+	color: var(--green);
+}
+:is(#accounts, .acct-drawer) .note.wait {
+	color: var(--t2);
+}
+:is(#accounts, .acct-drawer) .note.bad {
+	color: var(--red);
+}
+:is(#accounts, .acct-drawer) .mono {
+	font-family: var(--mono);
+	font-variant-numeric: tabular-nums;
+}
+/* Drawer sections. */
+:is(#accounts, .acct-drawer) .sec {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+}
+:is(#accounts, .acct-drawer) .sh {
+	margin: 0;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--t3);
+}
+:is(#accounts, .acct-drawer) .opt {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+:is(#accounts, .acct-drawer) .opt .lbl b {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+}
+:is(#accounts, .acct-drawer) .lbl .lnk {
+	font-size: 12.5px;
+}
+:is(#accounts, .acct-drawer) .kv {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 6px 16px;
+	margin: 0;
+	font-size: 13px;
+}
+:is(#accounts, .acct-drawer) .kv dt {
+	color: var(--t3);
+}
+:is(#accounts, .acct-drawer) .kv dd {
+	margin: 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+:is(#accounts, .acct-drawer) .acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+@media (max-width: 520px) {
+	:is(#accounts, .acct-drawer) .kv {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+	:is(#accounts, .acct-drawer) .kv dd + dt {
+		margin-top: 8px;
+	}
+	:is(#accounts, .acct-drawer) .opt {
+		flex-wrap: wrap;
+	}
+	:is(#accounts, .acct-drawer) .opt > .lbl {
+		flex: 1 1 180px;
+	}
+	:is(#accounts, .acct-drawer) .opt > .btn,
+	:is(#accounts, .acct-drawer) .opt > .acts {
+		margin-left: auto;
+	}
+}
