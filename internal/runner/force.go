@@ -369,8 +369,9 @@ func (r *Runner) watchableQueued(ctx context.Context, queue []plan.Target) (plan
 				"account", r.cfg.AccountID, "campaign", t.Campaign.ID, "err", err)
 			continue
 		}
+		streams = r.unblocked(streams)
 		r.mu.Lock()
-		streams = r.unstalledLocked(r.unblocked(streams), time.Now())
+		streams = r.unstalledLocked(streams, time.Now())
 		r.mu.Unlock()
 		if len(streams) > 0 {
 			return t, true

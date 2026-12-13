@@ -443,8 +443,9 @@ func (r *Runner) maybePreempt(ctx context.Context, res plan.Result, cur plan.Tar
 	}
 	// Start skips stalled and blocked channels, so a candidate with only
 	// those is not live.
+	streams = r.unblocked(streams)
 	r.mu.Lock()
-	streams = r.unstalledLocked(r.unblocked(streams), time.Now())
+	streams = r.unstalledLocked(streams, time.Now())
 	if len(streams) > 0 {
 		r.preemptTo = top.Campaign.ID
 	}
