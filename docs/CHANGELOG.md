@@ -4,6 +4,21 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+### Added
+
+- **Extra games per account (#112).** "Customize games…" (was "Skip games…") adds games an account mines after its list, on that account only. Type a name or paste a category link to add a game no list has. Extras stay when the account changes lists, and a game the list gains later counts once. The rail shows the extra count. `GET/PUT /api/accounts/{id}/games` carry `extra`; a PUT without it keeps the extras.
+- **Switch channel (#115).** A button next to the watched channel on Home and in the account panel moves the watch to another channel of the same drop. The old channel waits 30 minutes, like a stalled one. `POST /api/runners/{id}/switch-channel`.
+- **Block channels per account (#115).** "Block channel" in the account panel stops that account from ever watching the channel for drops, and switches away at once if it's watching it. Blocked channels are listed in the account panel with an unblock ×. Points watch channels are not affected. `GET/POST /api/accounts/{id}/blocked-channels`, `DELETE …/{channel}`.
+- **Live drops only (#115).** A toggle on Games hides games with no campaign, in Cards and List. Order moves are off while it's on.
+- **Points: All (#115).** Each channel row has an All chip that ticks every account, or unticks them all once each is on.
+
+### Changed
+
+- **Discover campaigns open the campaign panel (#115),** and each shows its watch time: the longest drop, since a campaign's drops count at once. The panel shows drops for campaigns no account mines too.
+- **List editor reorders by drag (#115).** Shift+click on ▲/▼ moves a game to the top or bottom.
+- **Inventory game filter is a dropdown (#115)**, so a long game list no longer wraps into rows of chips.
+- Watch times on whole hours read "4h" instead of "4h 0m".
+
 ## [2.5.2] — 2026-12-13
 
 ### Added
