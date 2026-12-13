@@ -7,6 +7,7 @@ import {
 	groupUpcoming,
 	isAdded,
 	isUpcoming,
+	longestDrop,
 	minutesLeft,
 	sortGroups,
 	splitByStart
@@ -240,5 +241,16 @@ describe('filterGroups hidden', () => {
 	it('hides a game on every platform', () => {
 		const both = groupByGame([camp({ id: 't', game: 'Rust' }), camp({ id: 'k', game: 'Rust', platform: 'kick' })], []);
 		expect(filterGroups(both, { ...f, hidden: new Set(['rust']) })).toEqual([]);
+	});
+});
+
+describe('longestDrop', () => {
+	const rw = (minutes: number) => ({ name: 'r', image_url: '', minutes });
+	it('is the longest drop, not the sum', () => {
+		expect(longestDrop(camp({ id: 'a', game: 'G', rewards: [rw(30), rw(240), rw(120)] }))).toBe(240);
+	});
+	it('is 0 when no drop is timed', () => {
+		expect(longestDrop(camp({ id: 'a', game: 'G', rewards: [rw(0)] }))).toBe(0);
+		expect(longestDrop(camp({ id: 'a', game: 'G' }))).toBe(0);
 	});
 });

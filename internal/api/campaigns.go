@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"sort"
 
@@ -80,6 +81,10 @@ func (s *server) getCampaign(w http.ResponseWriter, r *http.Request) {
 		detail, live = s.d.Board.Campaign(pf, id)
 	}
 	if !live && len(claims) == 0 {
+		if out, ok := s.catalogCampaign(ctx, pf, id); ok {
+			writeJSON(w, http.StatusOK, out)
+			return
+		}
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
@@ -191,6 +196,48 @@ func (s *server) getCampaign(w http.ResponseWriter, r *http.Request) {
 		out.Drops[i].Accounts = kept
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// catalogCampaign shows a campaign from the cached Discover catalog, for one
+// no account scan sees. Drops carry no account progress. Live is true so the
+// drawer treats it as a running campaign rather than a claim-log rebuild.
+func (s *server) catalogCampaign(ctx context.Context, pf, id string) (campaignDetailJSON, bool) {
+	if s.d.Discover == nil {
+		return campaignDetailJSON{}, false
+	}
+	snap := s.d.Discover.Get(ctx, false)
+	for _, c := range snap.Results[pf].Campaigns {
+		if c.ID != id {
+			continue
+		}
+		out := campaignDetailJSON{
+			ID: id, Platform: pf, Game: c.Game, Name: c.Name, Live: true,
+			BoxArtURL: campaignBoxArt(c, twitchArtBySlug(snap)),
+			StartsAt:  rfc3339(c.StartsAt), EndsAt: rfc3339(c.EndsAt),
+			LinkURL: collect.SafeLinkURL(c.AccountLinkURL), Drops: []campaignDropJSON{},
+		}
+		seen := map[string]bool{}
+		for _, b := range c.Benefits {
+			if seen[b.ID] {
+				continue
+			}
+			seen[b.ID] = true
+			d := campaignDropJSON{ID: b.ID, Name: b.Name, ImageURL: rewardImage(pf, b.ImageURL), RequiredMinutes: b.RequiredMinutes, Accounts: []campaignCellJSON{}}
+			if b.Repeat != nil {
+				d.Day, d.Days = b.Repeat.Day, b.Repeat.Days
+			}
+			out.Drops = append(out.Drops, d)
+		}
+		sort.SliceStable(out.Drops, func(i, j int) bool {
+			a, b := out.Drops[i], out.Drops[j]
+			if a.Day > 0 && b.Day > 0 {
+				return a.Day < b.Day
+			}
+			return fewerMinutes(a.RequiredMinutes, b.RequiredMinutes)
+		})
+		return out, true
+	}
+	return campaignDetailJSON{}, false
 }
 
 // plannedDrops maps account ID to the benefit IDs in that account's runner

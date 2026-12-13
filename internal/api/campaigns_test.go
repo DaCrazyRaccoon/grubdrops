@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/grubdrops/grubdrops/internal/discover"
 	"github.com/grubdrops/grubdrops/internal/plan"
 	"github.com/grubdrops/grubdrops/internal/platform"
 	"github.com/grubdrops/grubdrops/internal/runner"
@@ -133,6 +134,37 @@ func TestCampaign_NotFoundAndBadPlatform(t *testing.T) {
 	assert.Equal(t, 404, code)
 	code, _ = g.campaign("/api/campaigns/youtube/c1")
 	assert.Equal(t, 400, code)
+}
+
+// A campaign no account scans still opens from the cached Discover catalog,
+// with its drops and no account progress; one in neither is 404.
+func TestCampaign_DiscoverCatalogFallback(t *testing.T) {
+	g := newCampaignsEnv(t)
+	g.s.d.Discover = discover.New(discover.Source{Platform: "twitch", Timeout: time.Second, Fetch: fixed([]platform.Campaign{{
+		ID: "cat1", Platform: "twitch", Game: "Marathon", GameID: "1", Name: "Launch", Status: "active",
+		EndsAt: time.Date(2026, 10, 30, 20, 0, 0, 0, time.UTC), AccountLinkURL: "https://link.example/m",
+		Benefits: []platform.DropBenefit{
+			{ID: "b2", Name: "Skin", RequiredMinutes: 240, ImageURL: "https://img/b2"},
+			{ID: "b1", Name: "Spray", RequiredMinutes: 30, ImageURL: "https://img/b1"},
+		},
+	}}, nil)})
+
+	code, got := g.campaign("/api/campaigns/twitch/cat1")
+	require.Equal(t, 200, code)
+	assert.Equal(t, "Launch", got.Name)
+	assert.Equal(t, "Marathon", got.Game)
+	assert.Equal(t, "https://link.example/m", got.LinkURL)
+	assert.NotEmpty(t, got.BoxArtURL)
+	require.Len(t, got.Drops, 2)
+	assert.Equal(t, "b1", got.Drops[0].ID, "shortest first")
+	assert.Equal(t, 240, got.Drops[1].RequiredMinutes)
+	assert.Equal(t, "https://img/b2", got.Drops[1].ImageURL)
+	assert.Empty(t, got.Drops[1].Accounts)
+
+	code, _ = g.campaign("/api/campaigns/twitch/nope")
+	assert.Equal(t, 404, code)
+	code, _ = g.campaign("/api/campaigns/kick/cat1")
+	assert.Equal(t, 404, code)
 }
 
 func TestClaims_ItemCarriesCampaignID(t *testing.T) {

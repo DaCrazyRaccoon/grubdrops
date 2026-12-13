@@ -22,7 +22,7 @@ export function formatInt(n: number): string {
 
 export function etaShort(min: number): string {
 	const m = Math.max(0, Math.round(min));
-	return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+	return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`;
 }
 
 export function uptime(startedIso: string, now: number): string {

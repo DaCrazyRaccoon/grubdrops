@@ -41,6 +41,7 @@ test('etaShort', () => {
 	expect(etaShort(18)).toBe('18m');
 	expect(etaShort(75)).toBe('1h 15m');
 	expect(etaShort(0)).toBe('0m');
+	expect(etaShort(240)).toBe('4h');
 	expect(etaShort(718)).toBe('11h 58m');
 });
 

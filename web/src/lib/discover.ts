@@ -193,6 +193,11 @@ export function groupUpcoming(
 	return groups.sort((a, b) => startMs(a.campaigns[0]) - startMs(b.campaigns[0]) || byName(a, b));
 }
 
+/** Watch time a campaign asks for: its longest drop, not the sum, since the drops accrue at once. 0 when none is timed. */
+export function longestDrop(c: Pick<DiscoverCampaign, 'rewards'>): number {
+	return c.rewards.reduce((m, r) => Math.max(m, r.minutes), 0);
+}
+
 /** Whole minutes until iso, floored at 0; null when there is no end. */
 export function minutesLeft(iso: string | null, now: number): number | null {
 	if (!iso) return null;

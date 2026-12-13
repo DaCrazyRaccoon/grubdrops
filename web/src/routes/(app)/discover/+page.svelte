@@ -6,13 +6,14 @@
 	import { addToLists } from '$lib/add-to-lists';
 	import AddToLists from '$lib/components/AddToLists.svelte';
 	import BoxArt from '$lib/components/BoxArt.svelte';
+	import CampaignDrawer, { type CampaignTarget } from '$lib/components/CampaignDrawer.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import NewPill from '$lib/components/NewPill.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { refreshLabel } from '$lib/cooldown';
-	import { filterGroups, groupByGame, groupUpcoming, minutesLeft, sortGroups, splitByStart, type DiscoverSort } from '$lib/discover';
-	import { clock, formatInt, relTime, shortDate, startBucket } from '$lib/format';
+	import { filterGroups, groupByGame, groupUpcoming, longestDrop, minutesLeft, sortGroups, splitByStart, type DiscoverSort } from '$lib/discover';
+	import { clock, etaShort, formatInt, relTime, shortDate, startBucket } from '$lib/format';
 	import { linkHref } from '$lib/games';
 	import { t, tn } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
@@ -42,6 +43,7 @@
 	let listFailed = $state<{ name: string; text: string } | null>(null);
 	let showHidden = $state(false);
 	let hideFailed = $state<string | null>(null);
+	let drawer = $state<CampaignTarget | null>(null);
 
 	// The tab rides the URL hash, so a reload or a shared link keeps it.
 	type Tab = 'live' | 'upcoming';
@@ -310,10 +312,19 @@
 						<ul class="camps">
 							{#each g.campaigns as c (`${c.platform}/${c.id}`)}
 								{@const href = linkHref(c.link_url)}
+								{@const watch = longestDrop(c)}
 								<li>
-									<div class="ch">
+									<button
+										type="button"
+										class="ch"
+										data-campaign
+										aria-haspopup="dialog"
+										title={t('campaign.open')}
+										onclick={() => (drawer = { platform: c.platform, id: c.id })}
+									>
 										<PlatformMark platform={c.platform} />
 										<span class="cn">{c.name}</span>
+										{#if watch > 0}<small>{etaShort(watch)}</small>{/if}
 										{#if tab === 'upcoming' && c.starts_at}
 											<small class="when" title={ends(c)}>{until(c.starts_at)}{' · '}<b>{starts(c.starts_at)}</b></small>
 										{:else}
@@ -323,7 +334,7 @@
 												)}{#if c.ends_at}{' · '}{ends(c)}{/if}</small
 											>
 										{/if}
-									</div>
+									</button>
 									{#if c.needs_link}
 										<p class="link">
 											<Icon name="alert" size={14} /><span>{t('discover.needs_link')}</span>
@@ -360,6 +371,8 @@
 	{/if}
 	{#if data && failed}<p class="note bad" role="alert"><Icon name="alert" size={14} />{t('discover.failed')}</p>{/if}
 </PageHead>
+
+<CampaignDrawer target={drawer} onclose={() => (drawer = null)} />
 
 {#snippet loader()}
 	<div class="loading" role="status">
@@ -625,10 +638,28 @@
 	}
 	.ch {
 		display: grid;
-		grid-template-columns: 14px minmax(0, 1fr) auto;
+		grid-template-columns: 14px minmax(0, 1fr) repeat(2, auto);
 		gap: 10px;
 		align-items: center;
+		width: 100%;
+		margin: -4px -6px;
+		padding: 4px 6px;
+		box-sizing: content-box;
+		border: 0;
+		border-radius: 6px;
+		background: none;
+		color: inherit;
+		font: inherit;
 		font-size: 13px;
+		text-align: left;
+		cursor: pointer;
+	}
+	.ch:hover {
+		background: var(--surface-2);
+	}
+	.ch:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 0;
 	}
 	.cn {
 		white-space: nowrap;
