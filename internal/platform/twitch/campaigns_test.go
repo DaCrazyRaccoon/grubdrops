@@ -72,6 +72,29 @@ func TestCampaigns_ListActive_ReturnsAllStatuses(t *testing.T) {
 	assert.Equal(t, 1, detailCalls, "only ACTIVE campaigns issue detail fetches")
 }
 
+// Discover filters by reward type, so each benefit carries Twitch's
+// distributionType as item, badge or emote, and anything else as "".
+func TestFetchDetails_RewardType(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"user":{"dropCampaign":{"id":"c1","timeBasedDrops":[
+			{"id":"d1","requiredMinutesWatched":60,"benefitEdges":[
+				{"benefit":{"id":"b1","name":"Helmet","distributionType":"DIRECT_ENTITLEMENT"}},
+				{"benefit":{"id":"b2","name":"Badge","distributionType":"BADGE"}},
+				{"benefit":{"id":"b3","name":"Emote","distributionType":"EMOTE"}},
+				{"benefit":{"id":"b4","name":"Odd","distributionType":"UNKNOWN"}}]}]}}}}`))
+	}))
+	defer srv.Close()
+
+	d := &discovery{c: newTestClient(srv.URL)}
+	got, _, err := d.fetchDetails(context.Background(), platform.Session{AccessToken: "tok"}, "c1")
+	require.NoError(t, err)
+	types := make([]string, len(got))
+	for i, b := range got {
+		types[i] = b.Type
+	}
+	assert.Equal(t, []string{platform.RewardItem, platform.RewardBadge, platform.RewardEmote, ""}, types)
+}
+
 // When Session.GameFilter rejects every active campaign's game,
 // listActive must NOT issue any OpDropCampaignDetails fetch — the
 // whitelist short-circuits the per-campaign roundtrip. Campaigns are

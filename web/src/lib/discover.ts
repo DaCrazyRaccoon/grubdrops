@@ -1,4 +1,4 @@
-import type { DiscoverCampaign, Game, GameList, Platform } from '$lib/api/types';
+import type { DiscoverCampaign, Game, GameList, Platform, RewardType } from '$lib/api/types';
 import { normName } from '$lib/home';
 
 /** Mirrors Go gameslug.Slug: "Tom's Game!!" -> "toms-game". */
@@ -107,6 +107,8 @@ export interface DiscoverFilter {
 	q: string;
 	platform: 'all' | Platform;
 	hideAdded: boolean;
+	/** Keeps campaigns with at least one reward of this type. */
+	reward?: 'all' | RewardType;
 	/** Group keys hidden from Discover; dropped unless showHidden. */
 	hidden?: ReadonlySet<string>;
 	showHidden?: boolean;
@@ -114,7 +116,8 @@ export interface DiscoverFilter {
 
 /**
  * Groups matching the filter. The query matches game, campaign or reward
- * names; the platform filter keeps only that platform's campaigns.
+ * names; the platform filter keeps only that platform's campaigns; the
+ * reward filter keeps campaigns with a reward of that type.
  */
 export function filterGroups(groups: DiscoverGroup[], f: DiscoverFilter): DiscoverGroup[] {
 	const q = normName(f.q);
@@ -123,6 +126,8 @@ export function filterGroups(groups: DiscoverGroup[], f: DiscoverFilter): Discov
 		if (f.hideAdded && g.added) continue;
 		if (!f.showHidden && f.hidden?.has(g.key)) continue;
 		let camps = f.platform === 'all' ? g.campaigns : g.campaigns.filter((c) => c.platform === f.platform);
+		const reward = f.reward ?? 'all';
+		if (reward !== 'all') camps = camps.filter((c) => c.rewards.some((r) => r.type === reward));
 		if (q && !normName(g.name).includes(q)) {
 			camps = camps.filter(
 				(c) => normName(c.name).includes(q) || c.rewards.some((r) => normName(r.name).includes(q))

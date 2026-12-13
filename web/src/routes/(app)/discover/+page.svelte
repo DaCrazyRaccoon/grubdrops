@@ -2,11 +2,12 @@
 	import { untrack } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { api } from '$lib/app';
-	import type { DiscoverCampaign, DiscoverResp, HiddenGame, Platform } from '$lib/api/types';
+	import type { DiscoverCampaign, DiscoverResp, HiddenGame, Platform, RewardType } from '$lib/api/types';
 	import { addToLists } from '$lib/add-to-lists';
 	import AddToLists from '$lib/components/AddToLists.svelte';
 	import BoxArt from '$lib/components/BoxArt.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import NewPill from '$lib/components/NewPill.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { refreshLabel } from '$lib/cooldown';
@@ -31,6 +32,7 @@
 	let failed = $state(false);
 	let q = $state('');
 	let platform = $state<'all' | Platform>('all');
+	let reward = $state<'all' | RewardType>('all');
 	let hideAdded = $state(true);
 	let sort = $state<DiscoverSort>('name');
 	let adding = $state<string | null>(null);
@@ -56,7 +58,7 @@
 	const groups = $derived(tab === 'upcoming' ? upGroups : liveGroups);
 	const hidden = $derived(data?.hidden ?? []);
 	const hiddenKeys = $derived(new Set(hidden.map((h) => h.key)));
-	const filtered = $derived(filterGroups(groups, { q, platform, hideAdded, hidden: hiddenKeys, showHidden }));
+	const filtered = $derived(filterGroups(groups, { q, platform, reward, hideAdded, hidden: hiddenKeys, showHidden }));
 	const shown = $derived(tab === 'upcoming' ? filtered : sortGroups(filtered, sort));
 	const head = $derived(
 		data ? (tab === 'upcoming' ? tn('discover.head_upcoming', upGroups.length) : tn('discover.head', liveGroups.length)) : undefined
@@ -235,6 +237,12 @@
 					<button type="button" class="chip" class:on={platform === p} aria-pressed={platform === p} onclick={() => (platform = p)}
 						><PlatformMark platform={p} size="sm" />{name(p)}</button
 					>
+				{/each}
+			</div>
+			<div class="fgroup" role="group" aria-label={t('discover.filter_reward')}>
+				<span>{t('discover.filter_reward')}<NewPill since="2.6" /></span>
+				{#each [['all', 'discover.all'], ['item', 'discover.reward_item'], ['badge', 'discover.reward_badge'], ['emote', 'discover.reward_emote']] as const as [r, key] (r)}
+					<button type="button" class="chip" class:on={reward === r} aria-pressed={reward === r} onclick={() => (reward = r)}>{t(key)}</button>
 				{/each}
 			</div>
 			{#if tab === 'live'}

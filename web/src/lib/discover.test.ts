@@ -91,9 +91,16 @@ describe('groupByGame', () => {
 describe('filterGroups', () => {
 	const groups = groupByGame(
 		[
-			camp({ id: 'k1', game: 'Rust', platform: 'kick', name: 'Kick Rust', rewards: [{ name: 'Crate', image_url: '', minutes: 60 }] }),
+			camp({ id: 'k1', game: 'Rust', platform: 'kick', name: 'Kick Rust', rewards: [{ name: 'Crate', image_url: '', minutes: 60, type: 'item' }] }),
 			camp({ id: 't1', game: 'Rust', name: 'Twitch Rust' }),
-			camp({ id: 't2', game: 'Apex Legends' })
+			camp({
+				id: 't2',
+				game: 'Apex Legends',
+				rewards: [
+					{ name: 'Skin', image_url: '', minutes: 30, type: 'item' },
+					{ name: 'Badge', image_url: '', minutes: 60, type: 'badge' }
+				]
+			})
 		],
 		[{ name: 'Apex Legends', slug: 'apex-legends' }]
 	);
@@ -107,6 +114,17 @@ describe('filterGroups', () => {
 		expect(out.map((g) => g.name)).toEqual(['Rust']);
 		expect(out[0].campaigns.map((c) => c.id)).toEqual(['k1']);
 		expect(out[0].platforms).toEqual(['kick']);
+	});
+	it('keeps campaigns with a reward of the chosen type', () => {
+		const badge = filterGroups(groups, { ...all, reward: 'badge' });
+		expect(badge.map((g) => g.name)).toEqual(['Apex Legends']);
+		expect(badge[0].campaigns[0].rewards.map((r) => r.name)).toEqual(['Skin', 'Badge']);
+		const item = filterGroups(groups, { ...all, reward: 'item' });
+		expect(item.map((g) => [g.name, g.campaigns.map((c) => c.id)])).toEqual([
+			['Apex Legends', ['t2']],
+			['Rust', ['k1']]
+		]);
+		expect(filterGroups(groups, { ...all, reward: 'emote' })).toEqual([]);
 	});
 	it('matches game, campaign and reward names', () => {
 		expect(filterGroups(groups, { ...all, q: 'apex' }).map((g) => g.name)).toEqual(['Apex Legends']);

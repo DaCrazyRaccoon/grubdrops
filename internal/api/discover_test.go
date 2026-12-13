@@ -68,8 +68,8 @@ func TestDiscover_ShapeAndPartialFailure(t *testing.T) {
 		{ID: "t2", Platform: "twitch", Game: "Rust", GameID: "263490", Name: "Rust Drops", EndsAt: ends,
 			AccountLinked: true, AccountLinkURL: "https://example.com/linked",
 			Benefits: []platform.DropBenefit{
-				{Name: "Crate", ImageURL: "https://static-cdn.jtvnw.net/a.png", RequiredMinutes: 60},
-				{Name: "Crate", ImageURL: "https://static-cdn.jtvnw.net/a.png", RequiredMinutes: 60},
+				{Name: "Crate", ImageURL: "https://static-cdn.jtvnw.net/a.png", RequiredMinutes: 60, Type: platform.RewardBadge},
+				{Name: "Crate", ImageURL: "https://static-cdn.jtvnw.net/a.png", RequiredMinutes: 60, Type: platform.RewardBadge},
 			}},
 		{ID: "t1", Platform: "twitch", Game: "Apex Legends", Name: "Apex", AccountLinkURL: "https://example.com/link"},
 	}
@@ -97,7 +97,7 @@ func TestDiscover_ShapeAndPartialFailure(t *testing.T) {
 	assert.Equal(t, "https://static-cdn.jtvnw.net/ttv-boxart/263490_IGDB-144x192.jpg", rust.BoxArtURL, "id fallback")
 	require.NotNil(t, rust.EndsAt)
 	assert.Equal(t, "2099-01-02T03:04:05Z", *rust.EndsAt)
-	assert.Equal(t, []discoverRewardJSON{{Name: "Crate", ImageURL: "https://static-cdn.jtvnw.net/a.png", Minutes: 60}}, rust.Rewards, "duplicate rewards collapse")
+	assert.Equal(t, []discoverRewardJSON{{Name: "Crate", ImageURL: "https://static-cdn.jtvnw.net/a.png", Minutes: 60, Type: "badge"}}, rust.Rewards, "duplicate rewards collapse")
 }
 
 func discoverByID(t *testing.T, svc *discover.Service) map[string]discoverCampaignJSON {

@@ -403,7 +403,8 @@ func (b *Backend) RefreshSession(_ context.Context, s platform.Session) (platfor
 
 // kickRewardsToBenefits maps a Kick campaign's rewards to platform benefits.
 // A reward with no required minutes defaults to 120 (Kick drops typically need
-// ~2h). Shared by ListActiveCampaigns and CampaignDetails.
+// ~2h). Kick sends no reward type; its drops are in-game items. Shared by
+// ListActiveCampaigns and CampaignDetails.
 func kickRewardsToBenefits(campaignID string, rewards []kickReward) []platform.DropBenefit {
 	benefits := make([]platform.DropBenefit, 0, len(rewards))
 	for _, ben := range rewards {
@@ -417,6 +418,7 @@ func kickRewardsToBenefits(campaignID string, rewards []kickReward) []platform.D
 			Name:            ben.Name,
 			RequiredMinutes: required,
 			ImageURL:        ben.ImageURL,
+			Type:            platform.RewardItem,
 		})
 	}
 	return benefits

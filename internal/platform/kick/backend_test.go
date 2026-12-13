@@ -625,6 +625,8 @@ func TestKickRewardsToBenefits_MapsAndDefaultsMinutes(t *testing.T) {
 	require.Equal(t, "Skin", got[0].Name)
 	require.Equal(t, "http://img/r1.png", got[0].ImageURL)
 	require.Equal(t, 120, got[1].RequiredMinutes, "0 required minutes defaults to 120")
+	require.Equal(t, platform.RewardItem, got[0].Type, "Kick drops are in-game items")
+	require.Equal(t, platform.RewardItem, got[1].Type)
 }
 
 func TestKickBackend_FetchAvatar(t *testing.T) {

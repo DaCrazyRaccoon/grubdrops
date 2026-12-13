@@ -150,9 +150,10 @@ type campaignDetailsData struct {
 				RequiredSubs int `json:"requiredSubs"`
 				BenefitEdges []struct {
 					Benefit struct {
-						ID            string `json:"id"`
-						Name          string `json:"name"`
-						ImageAssetURL string `json:"imageAssetURL"` // flat URL, not nested image.url1x
+						ID               string `json:"id"`
+						Name             string `json:"name"`
+						ImageAssetURL    string `json:"imageAssetURL"` // flat URL, not nested image.url1x
+						DistributionType string `json:"distributionType"`
 					} `json:"benefit"`
 				} `json:"benefitEdges"`
 				// preconditionDrops gate this drop behind earlier drops in
@@ -440,6 +441,7 @@ func (d *discovery) fetchDetails(ctx context.Context, sess platform.Session, cam
 				Name:            be.Benefit.Name,
 				RequiredMinutes: reqMin,
 				ImageURL:        be.Benefit.ImageAssetURL,
+				Type:            rewardType(be.Benefit.DistributionType),
 				RewardID:        be.Benefit.ID, // benefit id — matches gameEventDrops
 				Preconditions:   preconds,
 			})
@@ -460,6 +462,20 @@ func (d *discovery) fetchDetails(ctx context.Context, sess platform.Session, cam
 	d.detailsCache[campaignID] = cachedDetails{benefits: benefits, allowed: allowedLogins, at: time.Now()}
 	d.mu.Unlock()
 	return benefits, allowedLogins, nil
+}
+
+// rewardType maps a Twitch benefit distributionType to a platform reward
+// type; UNKNOWN and anything new map to "".
+func rewardType(distributionType string) string {
+	switch distributionType {
+	case "DIRECT_ENTITLEMENT":
+		return platform.RewardItem
+	case "BADGE":
+		return platform.RewardBadge
+	case "EMOTE":
+		return platform.RewardEmote
+	}
+	return ""
 }
 
 // resolveCurrentUserID fetches the authenticated user's numeric twitch

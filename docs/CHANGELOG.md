@@ -4,6 +4,10 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+### Added
+
+- **Filter Discover by reward type (#116).** A Reward row on Discover keeps campaigns with at least one in-game item, badge or emote. Twitch says what each reward is; Kick drops count as in-game items. `GET /api/discover` sends each reward's `type` (`item`, `badge` or `emote`; left out when Twitch doesn't say).
+
 ## [2.5.1] — 2026-12-11
 
 ### Added

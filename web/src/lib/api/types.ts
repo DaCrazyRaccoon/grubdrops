@@ -196,10 +196,14 @@ export interface GamesResp {
 	next_scan_at: string | null;
 }
 
+/** What a reward is; absent when the platform does not say. */
+export type RewardType = 'item' | 'badge' | 'emote';
+
 export interface DiscoverReward {
 	name: string;
 	image_url: string;
 	minutes: number;
+	type?: RewardType;
 }
 
 export interface DiscoverCampaign {

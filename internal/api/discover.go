@@ -23,6 +23,8 @@ type discoverRewardJSON struct {
 	Name     string `json:"name"`
 	ImageURL string `json:"image_url"`
 	Minutes  int    `json:"minutes"`
+	// Type is item, badge or emote; empty when the platform does not say.
+	Type string `json:"type,omitempty"`
 }
 
 type discoverCampaignJSON struct {
@@ -278,7 +280,7 @@ func discoverCampaign(c platform.Campaign, twitchArt map[string]string) discover
 	}
 	seen := map[discoverRewardJSON]bool{}
 	for _, b := range c.Benefits {
-		rw := discoverRewardJSON{Name: b.Name, ImageURL: rewardImage(c.Platform, b.ImageURL), Minutes: b.RequiredMinutes}
+		rw := discoverRewardJSON{Name: b.Name, ImageURL: rewardImage(c.Platform, b.ImageURL), Minutes: b.RequiredMinutes, Type: b.Type}
 		if seen[rw] {
 			continue
 		}

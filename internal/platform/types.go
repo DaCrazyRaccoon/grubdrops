@@ -100,6 +100,9 @@ type DropBenefit struct {
 	Name            string
 	RequiredMinutes int
 	ImageURL        string
+	// Type is what the reward is: RewardItem, RewardBadge or
+	// RewardEmote. Empty when the platform does not say.
+	Type string
 	// InstanceID is populated at progress time (from Inventory.self.
 	// dropInstanceID) and passed into the claim mutation. Distinct
 	// from ID — the latter is the drop template, this is the per-
@@ -122,6 +125,13 @@ type DropBenefit struct {
 	// groups, e.g. a daily chest). nil for a normal drop.
 	Repeat *Repeat
 }
+
+// Reward types a DropBenefit can carry.
+const (
+	RewardItem  = "item"  // in-game item
+	RewardBadge = "badge" // chat badge
+	RewardEmote = "emote" // chat emote
+)
 
 // Repeat marks one day of a repeatable watch group. Each day is its own
 // benefit, chained to the day before by Preconditions.
