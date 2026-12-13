@@ -503,7 +503,7 @@ func (s *server) account(w http.ResponseWriter, r *http.Request, id string) (gen
 
 // accountGamesJSON is the list an account mines, null for the shared list,
 // the game ids on it the account skips, and its extra games in rank order. A
-// request names an extra by id; the name is for the response.
+// request names an extra by id, or by name alone as a list's games do.
 type accountGamesJSON struct {
 	ListID *string        `json:"list_id"`
 	Skip   []string       `json:"skip"`
@@ -557,8 +557,8 @@ const (
 
 // putAccountGames puts the account on a named list, or the shared list for
 // a null list_id, and replaces its skips. Skips of games not on that list are
-// dropped. A missing extra keeps its extra games, a given one replaces them,
-// and an unknown game in it is refused. The runner rebuilds with the new games.
+// dropped. A missing extra keeps its extra games, a given one replaces them; an
+// extra with an unknown id is refused, one with only a name finds or adds the game. The runner rebuilds with the new games.
 func (s *server) putAccountGames(w http.ResponseWriter, r *http.Request) {
 	if s.d.Lists == nil {
 		writeErr(w, http.StatusServiceUnavailable, "unavailable")
@@ -578,11 +578,7 @@ func (s *server) putAccountGames(w http.ResponseWriter, r *http.Request) {
 	}
 	var extra []string // nil: keep the account's extras
 	if in.Extra != nil {
-		extra = make([]string, len(in.Extra))
-		for i, g := range in.Extra {
-			extra[i] = g.ID
-		}
-		if !s.validGameIDs(w, r, extra) {
+		if extra, ok = s.resolveListGames(r.Context(), w, in.Extra); !ok {
 			return
 		}
 	}

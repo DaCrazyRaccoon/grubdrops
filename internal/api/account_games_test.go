@@ -145,11 +145,43 @@ func TestAccountGames_Extras(t *testing.T) {
 	require.Equal(t, http.StatusOK, code, b)
 	assert.JSONEq(t, `{"list_id":null,"skip":[],"extra":[]}`, b)
 
-	// Deleting the account removes its extras.
-	code, _ = put(map[string]any{"list_id": nil, "skip": []string{}, "extra": []map[string]string{{"id": "g3"}}})
-	require.Equal(t, http.StatusOK, code)
-	resp, _ := e.do("DELETE", "/api/accounts/"+id, tok, nil)
-	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	// An extra given by name alone adds the game, and another account naming it reuses the row.
+	code, b = put(map[string]any{"list_id": nil, "skip": []string{}, "extra": []map[string]string{{"name": "Brand New Game"}}})
+	require.Equal(t, http.StatusOK, code, b)
+	var got1 accountGamesJSON
+	unmarshal(t, []byte(b), &got1)
+	require.Len(t, got1.Extra, 1)
+	newID := got1.Extra[0].ID
+	assert.NotEmpty(t, newID)
+	assert.Equal(t, "Brand New Game", got1.Extra[0].Name)
+	acct, err := e.s.d.Q.GetAccount(context.Background(), id)
+	require.NoError(t, err)
+	mined, err := e.s.d.Lists.Mined(context.Background(), acct)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"g1", "g2", newID}, gameIDsOf(mined), "mined after the list")
+
+	other := e.createAccount("kick", "Beta")
+	resp, b2 := e.do("PUT", "/api/accounts/"+other+"/games", tok, map[string]any{"list_id": nil, "skip": []string{}, "extra": []map[string]string{{"name": " brand  new game "}}})
+	require.Equal(t, http.StatusOK, resp.StatusCode, string(b2))
+	var got2 accountGamesJSON
+	unmarshal(t, b2, &got2)
+	require.Len(t, got2.Extra, 1)
+	assert.Equal(t, newID, got2.Extra[0].ID, "same game row")
+	all, err := e.s.d.Q.ListAllGames(context.Background())
+	require.NoError(t, err)
+	n := 0
+	for _, g := range all {
+		if g.ID == newID {
+			n++
+		}
+	}
+	assert.Equal(t, 1, n)
+
+	// Deleting the accounts removes their extras.
+	for _, aid := range []string{id, other} {
+		resp, _ = e.do("DELETE", "/api/accounts/"+aid, tok, nil)
+		require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	}
 	rows, err := e.s.d.Q.ListAllAccountExtras(context.Background())
 	require.NoError(t, err)
 	assert.Empty(t, rows)

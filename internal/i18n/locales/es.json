@@ -273,7 +273,6 @@
   "games.skipped": "omitido",
   "games.extra_h": "Juegos extra",
   "games.extra_sub": "Se minan después de la lista, solo en esta cuenta.",
-  "games.extra_ph": "Buscar juegos para añadir",
   "games.pick_for": "Elegir listas para {game}",
   "games.add_to_legend": "Añadir {game} a",
   "games.already_on": "ya está",

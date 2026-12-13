@@ -2,8 +2,8 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { api } from '$lib/app';
 	import type { Account, ListGame, SearchHit } from '$lib/api/types';
-	import { addGame, flip, gamesOn, hasGame, mineCount, sameList, sharedGames } from '$lib/account-games';
-	import { matchParts } from '$lib/games';
+	import { addGame, flip, gamesOn, hasGame, isLink, mineCount, sameList, sharedGames } from '$lib/account-games';
+	import { linkErrorKey, matchParts, suggestions } from '$lib/games';
 	import NewPill from '$lib/components/NewPill.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
@@ -29,6 +29,8 @@
 	let extra = $state<ListGame[]>([]);
 	let q = $state('');
 	let hits = $state<SearchHit[]>([]);
+	let linkErr = $state<string | null>(null);
+	let resolving = $state(false);
 	let seq = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(timer));
@@ -39,6 +41,7 @@
 
 	const shared = $derived(live.games ? sharedGames(live.games.games) : fetched);
 	const games = $derived(gamesOn(listId || null, shared, live.lists));
+	const sugg = $derived(suggestions(hits, q));
 	const count = $derived(mineCount(games, skip, extra));
 	const listName = $derived(listId ? (live.lists.find((l) => l.id === listId)?.name ?? '') : t('games.shared'));
 	const dirty = $derived(
@@ -68,9 +71,10 @@
 
 	function onInput(): void {
 		clearTimeout(timer);
+		linkErr = null;
 		const text = q.trim();
 		const mine = ++seq;
-		if (!text) {
+		if (!text || isLink(text)) {
 			hits = [];
 			return;
 		}
@@ -84,11 +88,31 @@
 		}, 200);
 	}
 
-	function add(h: SearchHit): void {
-		extra = addGame(extra, { id: h.id, name: h.name });
+	function add(g: ListGame): void {
+		extra = addGame(extra, g);
 		q = '';
 		hits = [];
 		seq++;
+	}
+
+	/** Adds the game behind a pasted category link, under the platform's name. */
+	async function addLink(link: string): Promise<void> {
+		resolving = true;
+		linkErr = null;
+		try {
+			add(await api.resolveLink(link.trim()));
+		} catch (e) {
+			linkErr = linkErrorKey(e) ?? 'games.link_failed';
+		} finally {
+			resolving = false;
+		}
+	}
+
+	function submit(): void {
+		const text = q.trim();
+		if (!text || resolving) return;
+		if (isLink(text)) void addLink(text);
+		else add({ id: '', name: q });
 	}
 
 	async function save(): Promise<void> {
@@ -143,16 +167,16 @@
 	<p class="sub">{t('games.extra_sub')}</p>
 	{#if extra.length > 0}
 		<ul class="gl">
-			{#each extra as g (g.id)}
+			{#each extra as g (g.id || `n:${g.name}`)}
 				<li>
 					<span class="nm">{g.name}</span>
-					{#if games.some((x) => x.id === g.id)}<span class="tag">{t('games.already_on')}</span>{/if}
+					{#if g.id && games.some((x) => x.id === g.id)}<span class="tag">{t('games.already_on')}</span>{/if}
 					<button
 						type="button"
 						class="mini"
 						aria-label={t('accounts.games_remove', { game: g.name })}
 						title={t('accounts.games_remove', { game: g.name })}
-						onclick={() => (extra = extra.filter((x) => x.id !== g.id))}
+						onclick={() => (extra = extra.filter((x) => x !== g))}
 					>
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
 					</button>
@@ -165,22 +189,42 @@
 		type="search"
 		bind:value={q}
 		oninput={onInput}
-		placeholder={t('games.extra_ph')}
+		onkeydown={(e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				submit();
+			}
+		}}
+		disabled={resolving}
+		placeholder={t('games.add_ph')}
 		aria-label={t('games.add_label')}
 		autocomplete="off"
 	/>
-	{#if hits.length > 0}
+	{#if sugg.length > 0}
 		<ul class="gl sugg">
-			{#each hits as h (h.id)}
-				{@const m = matchParts(h.name, q)}
-				{@const has = hasGame([...games, ...extra], { id: h.id, name: h.name })}
+			{#each sugg as s (s.kind === 'hit' ? `h:${s.hit.id}` : 'add')}
+				{@const g = s.kind === 'hit' ? { id: s.hit.id, name: s.hit.name } : { id: '', name: s.name }}
+				{@const has = hasGame([...games, ...extra], g)}
 				<li>
-					<span class="nm">{m.pre}{#if m.hit}<mark>{m.hit}</mark>{/if}{m.post}</span>
-					<button type="button" class="btn sm" disabled={has} onclick={() => add(h)}>{has ? t('games.added') : t('games.add')}</button>
+					{#if s.kind === 'hit'}
+						{@const m = matchParts(s.hit.name, q)}
+						<span class="nm">{m.pre}{#if m.hit}<mark>{m.hit}</mark>{/if}{m.post}</span>
+					{:else}
+						<span class="nm">{t('games.add_named', { name: s.name })}</span>
+					{/if}
+					<button type="button" class="btn sm" disabled={has} onclick={() => add(g)}>{has ? t('games.added') : t('games.add')}</button>
 				</li>
 			{/each}
 		</ul>
+	{:else if isLink(q)}
+		<ul class="gl sugg">
+			<li>
+				<span class="nm">{q.trim()}</span>
+				<button type="button" class="btn sm" disabled={resolving} onclick={submit}>{t('games.add')}</button>
+			</li>
+		</ul>
 	{/if}
+	{#if linkErr}<p class="bad" role="alert">{t(linkErr)}</p>{/if}
 
 	{#if saveFailed}<p class="bad" role="alert">{t('accounts.games_failed')}</p>{/if}
 	<div class="foot">

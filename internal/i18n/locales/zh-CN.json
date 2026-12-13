@@ -273,7 +273,6 @@
   "games.skipped": "已跳过",
   "games.extra_h": "额外游戏",
   "games.extra_sub": "排在列表之后，仅此账号。",
-  "games.extra_ph": "搜索要添加的游戏",
   "games.pick_for": "为 {game} 选择列表",
   "games.add_to_legend": "将 {game} 添加到",
   "games.already_on": "已在列表中",
