@@ -35,6 +35,7 @@ func TestCatalog_CampaignsWithRewards(t *testing.T) {
 	require.Len(t, c.Benefits, 1)
 	assert.Equal(t, 90, c.Benefits[0].RequiredMinutes)
 	assert.Equal(t, "https://ext.cdn.kick.com/drops/reward-image/a.png", c.Benefits[0].ImageURL)
+	assert.Equal(t, platform.RewardItem, c.Benefits[0].Type, "Discover's reward filter counts Kick drops as in-game items")
 	assert.Empty(t, b.campaignChannels, "catalog must not touch the mining caches")
 }
 

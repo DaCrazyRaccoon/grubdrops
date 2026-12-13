@@ -56,6 +56,7 @@ func (b *Backend) Catalog(ctx context.Context, s platform.Session) ([]platform.C
 				Name:            r.Name,
 				RequiredMinutes: r.RequiredMinutes,
 				ImageURL:        r.ImageURL,
+				Type:            platform.RewardItem, // Kick sends no type; its drops are in-game items
 			})
 		}
 		out = append(out, camp)
