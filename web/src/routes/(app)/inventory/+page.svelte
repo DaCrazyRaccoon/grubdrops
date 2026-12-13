@@ -21,6 +21,7 @@
 		pageCount,
 		pageQuery,
 		pageRange,
+		gameOptions,
 		PAGE_SIZES,
 		progressGroups,
 		progressRows,
@@ -331,15 +332,13 @@
 					bind:value={search}
 					oninput={onSearch}
 				/>
-				<div class="fgroup" role="group" aria-label={t('inventory.filter_game')}>
+				<label class="fgroup">
 					<span>{t('inventory.filter_game')}</span>
-					<button type="button" class="chip" class:on={game === ''} aria-pressed={game === ''} onclick={() => pick('game', '')}
-						>{t('inventory.all')}</button
-					>
-					{#each games as g (g)}
-						<button type="button" class="chip" class:on={game === g} aria-pressed={game === g} onclick={() => pick('game', g)}>{g}</button>
-					{/each}
-				</div>
+					<select class="sel" value={game} onchange={(e) => pick('game', e.currentTarget.value)}>
+						<option value="">{t('inventory.all')}</option>
+						{#each gameOptions(games, game) as g (g)}<option value={g}>{g}</option>{/each}
+					</select>
+				</label>
 				<div class="fgroup" role="group" aria-label={t('inventory.filter_account')}>
 					<span>{t('inventory.filter_account')}</span>
 					<button type="button" class="chip" class:on={account === ''} aria-pressed={account === ''} onclick={() => pick('account', '')}
@@ -726,6 +725,24 @@
 		letter-spacing: 0.06em;
 		font-weight: 600;
 		margin-right: 4px;
+	}
+	.sel {
+		height: 28px;
+		max-width: 220px;
+		padding: 0 26px 0 8px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--surface-2)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3acb7' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+			no-repeat right 7px center / 13px;
+		appearance: none;
+		text-overflow: ellipsis;
+		color: var(--text);
+		font: 12px var(--font);
+	}
+	.sel:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.chip {
 		display: inline-flex;

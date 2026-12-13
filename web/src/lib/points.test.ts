@@ -17,6 +17,7 @@ import {
 	removeChannel,
 	tabRows,
 	toggleAccount,
+	toggleAll,
 	watchers,
 	watchStatus
 } from './points';
@@ -63,6 +64,13 @@ describe('ordering', () => {
 		expect(off[2].accounts).toEqual(['t2']);
 		expect(off[0].accounts).toEqual(['t1', 't2', 't3']);
 		expect(toggleAccount(off, 'twitch/caedrel', 't1')[2].accounts).toEqual(['t2', 't1']);
+	});
+	it('toggleAll ticks the missing accounts, then unticks all once every one is on', () => {
+		const on = toggleAll(list, 'twitch/caedrel', ['t1', 't2', 't4']);
+		expect(on[2].accounts).toEqual(['t1', 't2', 't4']);
+		expect(on[0].accounts).toEqual(list[0].accounts);
+		const off = toggleAll(on, 'twitch/caedrel', ['t1', 't2', 't4']);
+		expect(off[2].accounts).toEqual([]);
 	});
 	it('removeChannel drops by key', () => {
 		expect(removeChannel(list, 'kick/xqc').map(chanKey)).toEqual(['twitch/keshaeuw', 'twitch/caedrel', 'twitch/tarik']);

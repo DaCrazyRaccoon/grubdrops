@@ -34,6 +34,15 @@ export function toggleAccount(list: readonly ForceChannel[], key: string, id: st
 	);
 }
 
+/** Ticks every given account on one channel, or unticks them all when each is already ticked. */
+export function toggleAll(list: readonly ForceChannel[], key: string, ids: readonly string[]): ForceChannel[] {
+	return list.map((c) => {
+		if (chanKey(c) !== key) return c;
+		const all = ids.every((id) => c.accounts.includes(id));
+		return { ...c, accounts: all ? c.accounts.filter((x) => !ids.includes(x)) : [...c.accounts, ...ids.filter((id) => !c.accounts.includes(id))] };
+	});
+}
+
 export function removeChannel(list: readonly ForceChannel[], key: string): ForceChannel[] {
 	return list.filter((c) => chanKey(c) !== key);
 }

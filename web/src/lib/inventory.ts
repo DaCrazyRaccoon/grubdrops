@@ -1,5 +1,10 @@
 import type { Blocked, ClaimsQuery, Runner, Target } from '$lib/api/types';
 
+/** Game filter options: the server's games, plus the picked one when the list lacks it. */
+export function gameOptions(games: readonly string[], picked: string): string[] {
+	return picked && !games.includes(picked) ? [...games, picked] : [...games];
+}
+
 export const PAGE_SIZES = [20, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 20;
 export const PAGE_SIZE_KEY = 'grub.rewards.page_size';

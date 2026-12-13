@@ -3,8 +3,10 @@
 	import { api } from '$lib/app';
 	import { ApiError } from '$lib/api/client';
 	import type { GameList, ListGame, SearchHit } from '$lib/api/types';
-	import { addGame, freeName, hasGame, isLink, moveItem, nameProblem, onList, sameList, sharedGames } from '$lib/account-games';
-	import { linkErrorKey, matchParts, suggestions } from '$lib/games';
+	import { addGame, freeName, hasGame, isLink, nameProblem, onList, sameList, sharedGames } from '$lib/account-games';
+	import { reorder } from '$lib/drag';
+	import { linkErrorKey, matchParts, moveTarget, suggestions } from '$lib/games';
+	import { moveItem } from '$lib/upnext';
 	import Hint, { type HintExample } from '$lib/components/Hint.svelte';
 	import { t, tn } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
@@ -32,6 +34,20 @@
 	let nameErr = $state<string | null>(null);
 	let failed = $state<string | null>(null);
 	let saving = $state(false);
+	let drag = $state<{ from: number; to: number } | null>(null);
+	const rows = $derived(drag ? moveItem(games, drag.from, drag.to) : games);
+	const dragOpts = {
+		enabled: () => !saving,
+		onStart: (from: number) => (drag = { from, to: from }),
+		onMove: (to: number) => {
+			if (drag) drag.to = to;
+		},
+		onEnd: (from: number, to: number) => {
+			drag = null;
+			games = moveItem(games, from, to);
+		},
+		onCancel: () => (drag = null)
+	};
 	let confirming = $state(false);
 	let q = $state('');
 	let hits = $state<SearchHit[]>([]);
@@ -174,21 +190,21 @@
 {#if games.length === 0}
 	<p class="empty">{t('accounts.games_empty')}</p>
 {:else}
-	<ol class="gl">
-		{#each games as g, i (g.id || `n:${g.name}`)}
-			<li>
+	<ol class="gl" use:reorder={dragOpts}>
+		{#each rows as g, i (g.id || `n:${g.name}`)}
+			<li class:dragging={drag !== null && games[drag.from] === g}>
 				<span class="n">{i + 1}</span>
 				<span class="nm">{g.name}</span>
-				<button type="button" class="mini" aria-label={t('accounts.games_up')} title={t('accounts.games_up')} disabled={i === 0} onclick={() => (games = moveItem(games, i, -1))}>
+				<button type="button" class="mini" aria-label={t('accounts.move_up')} title={t('accounts.move_up')} disabled={i === 0} onclick={(e) => (games = moveItem(games, i, moveTarget(games.length, i, -1, e.shiftKey)))}>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
 				</button>
 				<button
 					type="button"
 					class="mini"
-					aria-label={t('accounts.games_down')}
-					title={t('accounts.games_down')}
+					aria-label={t('accounts.move_down')}
+					title={t('accounts.move_down')}
 					disabled={i === games.length - 1}
-					onclick={() => (games = moveItem(games, i, 1))}
+					onclick={(e) => (games = moveItem(games, i, moveTarget(games.length, i, 1, e.shiftKey)))}
 				>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
 				</button>
@@ -345,6 +361,12 @@
 		gap: 6px;
 		padding: 6px 8px 6px 10px;
 		font-size: 13px;
+	}
+	.gl li.dragging {
+		background: var(--surface-2);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+		position: relative;
+		z-index: 1;
 	}
 	.gl li + li {
 		border-top: 1px solid var(--border-soft);

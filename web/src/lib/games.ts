@@ -128,6 +128,11 @@ export function moveGame(games: Game[], from: number, to: number): Game[] {
 	return moveItem(games, from, to);
 }
 
+/** Games that have at least one campaign. */
+export function withCampaigns(games: Game[]): Game[] {
+	return games.filter((g) => g.campaigns.length > 0);
+}
+
 /** Games in the order Ending Soonest mines them: earliest campaign end first, game order for ties. Games with no end date go last. */
 export function byEndingSoonest(games: Game[]): Game[] {
 	const end = (g: Game) => Math.min(...g.campaigns.map((c) => (c.ends_at ? Date.parse(c.ends_at) : Infinity)), Infinity);

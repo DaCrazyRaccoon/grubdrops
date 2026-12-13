@@ -4,6 +4,7 @@ import runnersMining from '$lib/fixtures/runners.mining.json';
 import {
 	progressGroups,
 	progressRows,
+	gameOptions,
 	pageCount,
 	pageQuery,
 	pageRange,
@@ -183,5 +184,13 @@ describe('page size storage', () => {
 		});
 		expect(readPageSize()).toBe(20);
 		expect(() => writePageSize(50)).not.toThrow();
+	});
+});
+
+describe('gameOptions', () => {
+	it('keeps the picked game selectable when the server list lacks it', () => {
+		expect(gameOptions(['Rust'], 'Dota 2')).toEqual(['Rust', 'Dota 2']);
+		expect(gameOptions(['Rust'], 'Rust')).toEqual(['Rust']);
+		expect(gameOptions(['Rust'], '')).toEqual(['Rust']);
 	});
 });

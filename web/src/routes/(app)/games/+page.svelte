@@ -13,7 +13,7 @@
 	import PageHead from '$lib/components/PageHead.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { relTime } from '$lib/format';
-	import { byEndingSoonest, campaignLine, commitGames, dupePriority, linkErrorKey, linkHref, matchParts, moveGame, moveTarget, restartCountdown, suggestions, withoutId } from '$lib/games';
+	import { byEndingSoonest, campaignLine, commitGames, dupePriority, linkErrorKey, linkHref, matchParts, moveGame, moveTarget, restartCountdown, suggestions, withCampaigns, withoutId } from '$lib/games';
 	import { slugRange } from '$lib/hint';
 	import { t, tn } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
@@ -21,6 +21,7 @@
 	import type { Settings } from '$lib/api/types';
 	import { scanStamp } from '$lib/scan';
 	import { reorder } from '$lib/drag';
+	import NewPill from '$lib/components/NewPill.svelte';
 	import AccountLists from './AccountLists.svelte';
 	import CampaignDrawer, { type CampaignTarget } from '$lib/components/CampaignDrawer.svelte';
 
@@ -88,6 +89,22 @@
 		}
 	}
 
+	const LIVE_KEY = 'grub.games.live_only';
+	let liveOnly = $state(false);
+	try {
+		liveOnly = localStorage.getItem(LIVE_KEY) === '1';
+	} catch {
+		/* storage blocked: keep the default */
+	}
+	function setLiveOnly(on: boolean): void {
+		liveOnly = on;
+		try {
+			localStorage.setItem(LIVE_KEY, on ? '1' : '0');
+		} catch {
+			/* storage blocked: the choice lasts for this visit */
+		}
+	}
+
 	const games = $derived(live.games?.games ?? []);
 	const lastScan = $derived(live.games?.last_scan_at ?? null);
 	const nextText = $derived(
@@ -97,7 +114,11 @@
 			.join(' · ')
 	);
 	const ending = $derived(prefs.priorityMode === 'ending_soonest');
-	const rows = $derived(ending ? byEndingSoonest(games) : drag ? moveGame(games, drag.from, drag.to) : games);
+	const ranked = $derived(
+		(ending ? byEndingSoonest(games) : drag ? moveGame(games, drag.from, drag.to) : games).map((g, i) => ({ g, rank: i + 1 }))
+	);
+	const rows = $derived(liveOnly ? ranked.filter((r) => withCampaigns([r.g]).length > 0) : ranked);
+	const frozen = $derived(ending || liveOnly);
 	const sugg = $derived(suggestions(hits, q));
 	const head = $derived(
 		live.games ? tn('games.head', games.length, { rel: relTime(lastScan, now) }) : undefined
@@ -282,7 +303,7 @@
 	}
 
 	const dragOpts = {
-		enabled: () => !saving && !ending,
+		enabled: () => !saving && !frozen,
 		onStart: (from: number) => (drag = { id: games[from].id, from, to: from }),
 		onMove: (to: number) => {
 			if (drag) drag.to = to;
@@ -324,6 +345,10 @@
 				<button type="button" aria-pressed={view === 'cards'} onclick={() => setView('cards')}>{t('games.view_cards')}</button>
 				<button type="button" aria-pressed={view === 'list'} onclick={() => setView('list')}>{t('games.view_list')}</button>
 			</div>
+			<label class="toggle">
+				<input type="checkbox" checked={liveOnly} onchange={(e) => setLiveOnly(e.currentTarget.checked)} />
+				<span>{t('games.live_only')}<NewPill since="2.5" /></span>
+			</label>
 			{#if scanFailed}<small class="bad" role="alert">{t('games.scan_failed')}</small>{/if}
 			<button type="button" class="btn" disabled={scanning} onclick={scanNow}>
 				<Icon name="refresh" />{scanning ? t('games.scanning') : t('games.scan_now')}
@@ -422,10 +447,10 @@
 				<p class="empty">{t('games.empty')}</p>
 			{/if}
 			<div class="list" class:compact={view === 'list'} use:reorder={dragOpts}>
-				{#each rows as g, i (g.id)}
+				{#each rows as { g, rank }, i (g.id)}
 					{#if view === 'list'}
 						<div class="game row" class:moved={moved === g.id} class:dragging={drag?.id === g.id}>
-							<span class="rk">{String(i + 1).padStart(2, '0')}</span>
+							<span class="rk">{String(rank).padStart(2, '0')}</span>
 							{@render grip(g, i)}
 							<span class="rname">{g.name}</span>
 							{@render removeCtl(g, false)}
@@ -435,7 +460,7 @@
 						{@render grip(g, i)}
 						<div class="artw">
 							<BoxArt src={g.box_art_url} name={g.name} size="lg" />
-							<span class="rank">{String(i + 1).padStart(2, '0')}</span>
+							<span class="rank">{String(rank).padStart(2, '0')}</span>
 						</div>
 						<div class="body">
 							<div class="status">
@@ -521,7 +546,7 @@
 			</div>
 		{:else}
 			<div class="grip">
-				<button type="button" aria-label={t('games.move_up')} title={t('games.move_up')} disabled={i === 0 || saving} onclick={(e) => commit(moveGame(games, i, moveTarget(games.length, i, -1, e.shiftKey)), g.id)}>
+				<button type="button" aria-label={t('games.move_up')} title={t('games.move_up')} disabled={i === 0 || saving || liveOnly} onclick={(e) => commit(moveGame(games, i, moveTarget(games.length, i, -1, e.shiftKey)), g.id)}>
 					<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
 				</button>
 				<span
@@ -531,7 +556,7 @@
 				>
 					<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3" /></svg>
 				</span>
-				<button type="button" aria-label={t('games.move_down')} title={t('games.move_down')} disabled={i === rows.length - 1 || saving} onclick={(e) => commit(moveGame(games, i, moveTarget(games.length, i, 1, e.shiftKey)), g.id)}>
+				<button type="button" aria-label={t('games.move_down')} title={t('games.move_down')} disabled={i === rows.length - 1 || saving || liveOnly} onclick={(e) => commit(moveGame(games, i, moveTarget(games.length, i, 1, e.shiftKey)), g.id)}>
 					<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
 				</button>
 			</div>
@@ -568,6 +593,18 @@
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 10px;
+	}
+	.toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+		color: var(--t2);
+		cursor: pointer;
+	}
+	.toggle input {
+		accent-color: var(--accent);
+		margin: 0;
 	}
 	.scan-now small {
 		font-size: 12px;
