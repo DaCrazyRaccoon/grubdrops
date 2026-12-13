@@ -75,6 +75,13 @@ export interface Api {
 	setOrder(accountId: string, benefitIds: string[]): Promise<void>;
 	resetOrder(accountId: string): Promise<void>;
 	mineNow(accountId: string): Promise<{ benefit_id: string }>;
+	/** Drops the watched channel for another of the same campaign; 409 not_running unless watching a campaign. */
+	switchChannel(accountId: string): Promise<void>;
+	/** The account's blocked channels, lowercase. A campaign watch never picks one. */
+	blockedChannels(accountId: string): Promise<string[]>;
+	/** A watch on the channel switches away at once. */
+	blockChannel(accountId: string, channel: string): Promise<void>;
+	unblockChannel(accountId: string, channel: string): Promise<void>;
 	games(): Promise<GamesResp>;
 	addGame(name: string): Promise<Game>;
 	scanGames(): Promise<void>;
@@ -274,6 +281,11 @@ export function createClient(opts: ClientOpts): Api {
 			send('PUT', `/api/runners/${enc(id)}/order`, { benefit_ids: benefitIds }) as Promise<void>,
 		resetOrder: (id) => send('DELETE', `/api/runners/${enc(id)}/order`) as Promise<void>,
 		mineNow: (id) => post(`/api/runners/${enc(id)}/mine-now`),
+		switchChannel: (id) => post(`/api/runners/${enc(id)}/switch-channel`),
+		blockedChannels: (id) => get(`/api/accounts/${enc(id)}/blocked-channels`),
+		blockChannel: (id, channel) => post(`/api/accounts/${enc(id)}/blocked-channels`, { channel }),
+		unblockChannel: (id, channel) =>
+			send('DELETE', `/api/accounts/${enc(id)}/blocked-channels/${enc(channel)}`) as Promise<void>,
 		games: () => get('/api/games'),
 		addGame: (name) => post('/api/games', { name }),
 		scanGames: () => post('/api/games/scan'),

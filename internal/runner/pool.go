@@ -462,6 +462,16 @@ type switcher interface {
 	MineNow(benefitID string) error
 }
 
+// SwitchChannel moves the account's campaign watch to another channel. A
+// unit that is not watching a campaign returns ErrNotRunning.
+func (p *Pool) SwitchChannel(accountID string) error {
+	sc, ok := p.unitOf(accountID).(interface{ SwitchChannel() error })
+	if !ok {
+		return ErrNotRunning
+	}
+	return sc.SwitchChannel()
+}
+
 // MineNow starts the account's first Up next target now. It writes the
 // session order as that target, then the target it was mining, then the rest
 // of Up next, and tells the runner to switch. The replaced drop is first in

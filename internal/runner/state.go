@@ -103,6 +103,10 @@ type Config struct {
 	// nil = none. With the plan queue empty the runner watches the first
 	// live one.
 	ForceChannels func() []string
+	// BlockedChannels is this account's blocked channel logins, lowercase;
+	// read live; nil = none. A campaign watch never picks one. Force
+	// channels are not filtered. SettingsChanged switches a watch off one.
+	BlockedChannels func() []string
 	// ForceLookup reports one forced channel's live stream; nil = feature off.
 	ForceLookup func(ctx context.Context, login string) (platform.Stream, bool, error)
 	// PointsMode turns the channel-points bonus claim on for every watch

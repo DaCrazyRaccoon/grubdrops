@@ -12,6 +12,7 @@ import (
 type Querier interface {
 	AddAccountChannel(ctx context.Context, arg AddAccountChannelParams) error
 	AddAccountSkip(ctx context.Context, arg AddAccountSkipParams) error
+	AddBlockedChannel(ctx context.Context, arg AddBlockedChannelParams) error
 	AddChosenGame(ctx context.Context, arg AddChosenGameParams) error
 	AddForceChannel(ctx context.Context, arg AddForceChannelParams) error
 	AddGameListGame(ctx context.Context, arg AddGameListGameParams) error
@@ -100,6 +101,7 @@ type Querier interface {
 	ListAllGameListGames(ctx context.Context) ([]ListAllGameListGamesRow, error)
 	ListAllGames(ctx context.Context) ([]Game, error)
 	ListBenefitsForCampaign(ctx context.Context, campaignID string) ([]Benefit, error)
+	ListBlockedChannels(ctx context.Context, accountID string) ([]string, error)
 	ListChosenGames(ctx context.Context) ([]ListChosenGamesRow, error)
 	ListClaimLogBenefitIDs(ctx context.Context, accountID string) ([]string, error)
 	ListClaimLogBetween(ctx context.Context, arg ListClaimLogBetweenParams) ([]ClaimLog, error)
@@ -166,6 +168,7 @@ type Querier interface {
 	// A zero timestamp keeps the stored value. The error is always written.
 	PutAccountScan(ctx context.Context, arg PutAccountScanParams) error
 	RemoveAccountChannel(ctx context.Context, arg RemoveAccountChannelParams) error
+	RemoveBlockedChannel(ctx context.Context, arg RemoveBlockedChannelParams) error
 	RemoveForceChannel(ctx context.Context, arg RemoveForceChannelParams) error
 	RenameGameList(ctx context.Context, arg RenameGameListParams) (int64, error)
 	SetAccountEnabled(ctx context.Context, arg SetAccountEnabledParams) error

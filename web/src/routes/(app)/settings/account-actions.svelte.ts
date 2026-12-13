@@ -38,6 +38,8 @@ export class AccountActions {
 	marks = $state<Record<string, Mark>>({});
 	/** Result lines, keyed `${id}:${kind}` with a NoteKind or a Field. */
 	notes = $state<Record<string, Note>>({});
+	/** Blocked channels per account, loaded when its Mining panel opens. */
+	blocked = $state<Record<string, string[]>>({});
 
 	private live: LiveStore;
 
@@ -264,6 +266,48 @@ export class AccountActions {
 		);
 		if (ok) this.flash(k, { tone: 'ok', text: t('accounts.mine_now_ok', { game: next.game, drop: next.benefit_name }) });
 		else this.notes[k] = { tone: 'bad', text: t(why) };
+	}
+
+	async loadBlocked(a: Account): Promise<void> {
+		try {
+			this.blocked[a.id] = await api.blockedChannels(a.id);
+		} catch {
+			// The list stays hidden; the next open tries again.
+		}
+	}
+
+	async switchChannel(a: Account): Promise<void> {
+		const k = `${a.id}:chan`;
+		if (this.notes[k]?.tone === 'wait') return;
+		this.notes[k] = { tone: 'wait', text: t('accounts.mine_starting') };
+		try {
+			await api.switchChannel(a.id);
+			delete this.notes[k];
+		} catch (e) {
+			this.notes[k] = { tone: 'bad', text: errMsg(e, t('accounts.switch_failed')) };
+		}
+	}
+
+	async blockChannel(a: Account, channel: string): Promise<void> {
+		const k = `${a.id}:chan`;
+		try {
+			await api.blockChannel(a.id, channel);
+			delete this.notes[k];
+			await this.loadBlocked(a);
+		} catch (e) {
+			this.notes[k] = { tone: 'bad', text: errMsg(e, t('accounts.block_failed')) };
+		}
+	}
+
+	async unblockChannel(a: Account, channel: string): Promise<void> {
+		const k = `${a.id}:chan`;
+		try {
+			await api.unblockChannel(a.id, channel);
+			delete this.notes[k];
+			await this.loadBlocked(a);
+		} catch (e) {
+			this.notes[k] = { tone: 'bad', text: errMsg(e, t('accounts.unblock_failed')) };
+		}
 	}
 
 	async remove(a: Account): Promise<void> {

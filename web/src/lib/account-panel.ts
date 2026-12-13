@@ -48,7 +48,7 @@ export type Field = 'name' | 'enabled' | 'list' | 'skip' | 'points' | 'streaks';
 export const fieldKey = (id: string, f: Field): string => `${id}:${f}`;
 
 /** Result lines for actions that aren't plain saves. */
-export type NoteKind = 'login' | 'run' | 'mine' | 'remove';
+export type NoteKind = 'login' | 'run' | 'mine' | 'remove' | 'chan';
 
 /** Which result line a collapsed row shows, newest kind first: login check, restart, Mine now, then failed saves. */
 export const ROW_NOTES: string[] = ['login', 'run', 'mine', 'enabled', 'skip'];

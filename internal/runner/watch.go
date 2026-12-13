@@ -60,7 +60,7 @@ func (r *Runner) start(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list channels: %w", err)
 	}
-	streams = r.withForceStreams(ctx, camp, streams)
+	streams = r.withForceStreams(ctx, camp, r.unblocked(streams))
 
 	r.mu.Lock()
 	now := time.Now()
@@ -441,9 +441,10 @@ func (r *Runner) maybePreempt(ctx context.Context, res plan.Result, cur plan.Tar
 	if err != nil {
 		return
 	}
-	// Start skips stalled channels, so a candidate with only those is not live.
+	// Start skips stalled and blocked channels, so a candidate with only
+	// those is not live.
 	r.mu.Lock()
-	streams = r.unstalledLocked(streams, time.Now())
+	streams = r.unstalledLocked(r.unblocked(streams), time.Now())
 	if len(streams) > 0 {
 		r.preemptTo = top.Campaign.ID
 	}
@@ -459,6 +460,29 @@ func (r *Runner) maybePreempt(ctx context.Context, res plan.Result, cur plan.Tar
 	case r.switchCh <- struct{}{}:
 	default:
 	}
+}
+
+// isBlocked reports whether the account blocked channel.
+func (r *Runner) isBlocked(channel string) bool {
+	return r.cfg.BlockedChannels != nil && slices.Contains(r.cfg.BlockedChannels(), strings.ToLower(channel))
+}
+
+// unblocked returns streams without the account's blocked channels.
+func (r *Runner) unblocked(streams []platform.Stream) []platform.Stream {
+	if r.cfg.BlockedChannels == nil {
+		return streams
+	}
+	blocked := r.cfg.BlockedChannels()
+	if len(blocked) == 0 {
+		return streams
+	}
+	out := make([]platform.Stream, 0, len(streams))
+	for _, s := range streams {
+		if !slices.Contains(blocked, strings.ToLower(s.Channel)) {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // unstalledLocked drops expired stalled marks and returns streams without the

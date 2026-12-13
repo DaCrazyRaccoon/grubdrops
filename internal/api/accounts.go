@@ -39,6 +39,9 @@ func (s *server) routesAccounts(r chi.Router) {
 	r.Post("/accounts/{id}/restart", s.postAccountRestart)
 	r.Get("/accounts/{id}/games", s.getAccountGames)
 	r.Put("/accounts/{id}/games", s.putAccountGames)
+	r.Get("/accounts/{id}/blocked-channels", s.getBlockedChannels)
+	r.Post("/accounts/{id}/blocked-channels", s.postBlockedChannel)
+	r.Delete("/accounts/{id}/blocked-channels/{channel}", s.deleteBlockedChannel)
 	r.Get("/login/twitch/android", s.twitchAndroidURL)
 	r.Post("/login/twitch/android", s.twitchAndroidLogin)
 }
@@ -397,6 +400,67 @@ func (s *server) setAccountPointsMode(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.d.Q.SetAccountPointsMode(r.Context(), gen.SetAccountPointsModeParams{
 		PointsMode: string(mode), UpdatedAt: time.Now().Unix(), ID: id,
+	}); err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	s.accountSettingsChanged(id)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// getBlockedChannels lists the account's blocked channels, sorted. The
+// runner never picks one for a campaign watch.
+func (s *server) getBlockedChannels(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if _, ok := s.account(w, r, id); !ok {
+		return
+	}
+	list, err := s.d.Q.ListBlockedChannels(r.Context(), id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	if list == nil {
+		list = []string{}
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+// postBlockedChannel blocks a channel for the account. A watch on it
+// switches away at once.
+func (s *server) postBlockedChannel(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body struct {
+		Channel string `json:"channel"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	body.Channel = strings.TrimSpace(body.Channel)
+	if body.Channel == "" {
+		writeErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if _, ok := s.account(w, r, id); !ok {
+		return
+	}
+	if err := s.d.Q.AddBlockedChannel(r.Context(), gen.AddBlockedChannelParams{
+		AccountID: id, Channel: body.Channel, CreatedAt: time.Now().Unix(),
+	}); err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	s.accountSettingsChanged(id)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) deleteBlockedChannel(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if _, ok := s.account(w, r, id); !ok {
+		return
+	}
+	if err := s.d.Q.RemoveBlockedChannel(r.Context(), gen.RemoveBlockedChannelParams{
+		AccountID: id, Channel: chi.URLParam(r, "channel"),
 	}); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return

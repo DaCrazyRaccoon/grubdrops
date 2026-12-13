@@ -318,6 +318,15 @@ func (r *Runner) applyLive(ctx context.Context) bool {
 		r.setState(ctx, StatePicking)
 		return true
 	}
+	r.mu.Lock()
+	watched := r.channel
+	r.mu.Unlock()
+	if (st == StateStarting || st == StateWatching) && r.isBlocked(watched) {
+		slog.Info("runner watch channel now blocked; switching", "kind", "state",
+			"account", r.cfg.AccountID)
+		r.switchNow.Store(true)
+		return true
+	}
 	r.syncPoints(ctx)
 	r.syncRaids(ctx)
 	r.syncExtra(ctx)
@@ -483,6 +492,25 @@ func (r *Runner) sleepGate(ctx context.Context) bool {
 	r.mu.Unlock()
 	r.setState(ctx, StateSleepWindow)
 	return true
+}
+
+// SwitchChannel drops the current watch's channel for another one of the
+// same target: the channel cools down like a frozen one and the Run
+// goroutine picks again. Only a campaign watch has a channel to leave.
+func (r *Runner) SwitchChannel() error {
+	r.mu.Lock()
+	if (r.state != StateWatching && r.state != StateStarting) || r.channel == "" {
+		r.mu.Unlock()
+		return ErrNotRunning
+	}
+	r.stalled[r.channel] = time.Now().Add(stalledChannelCooldown)
+	r.mu.Unlock()
+	r.switchNow.Store(true)
+	select {
+	case r.switchCh <- struct{}{}:
+	default:
+	}
+	return nil
 }
 
 // takeSwitch consumes a MineNow request unless a claim is in flight; the

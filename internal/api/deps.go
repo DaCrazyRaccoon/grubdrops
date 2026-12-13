@@ -23,6 +23,7 @@ type RunnerPool interface {
 	MarkCollected(accountID, benefitID string)
 	MarkUncollected(accountID, benefitID string)
 	MineNow(accountID string) (string, error)
+	SwitchChannel(accountID string) error
 	RecheckLinks(ctx context.Context, accountID string) (runner.LinkRecheck, error)
 }
 

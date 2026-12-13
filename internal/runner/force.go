@@ -370,7 +370,7 @@ func (r *Runner) watchableQueued(ctx context.Context, queue []plan.Target) (plan
 			continue
 		}
 		r.mu.Lock()
-		streams = r.unstalledLocked(streams, time.Now())
+		streams = r.unstalledLocked(r.unblocked(streams), time.Now())
 		r.mu.Unlock()
 		if len(streams) > 0 {
 			return t, true

@@ -178,6 +178,23 @@ func (s *server) postRunnerMineNow(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// postRunnerSwitchChannel moves the account's campaign watch to another
+// channel. 409 not_running when it is not watching a campaign.
+func (s *server) postRunnerSwitchChannel(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if _, ok := s.account(w, r, id); !ok {
+		return
+	}
+	switch err := s.d.Pool.SwitchChannel(id); {
+	case err == nil:
+		w.WriteHeader(http.StatusAccepted)
+	case errors.Is(err, runner.ErrNotRunning):
+		writeErr(w, http.StatusConflict, "not_running")
+	default:
+		writeErr(w, http.StatusInternalServerError, "internal")
+	}
+}
+
 // postAccountRecheckLinks retries the account's link-refused claims now,
 // after the user linked the external account.
 func (s *server) postAccountRecheckLinks(w http.ResponseWriter, r *http.Request) {

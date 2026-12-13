@@ -45,6 +45,7 @@ func (snapPool) ResetOrder(string)                {}
 func (snapPool) RescanAll()                       {}
 func (snapPool) RescanPlatform(string, string)    {}
 func (snapPool) MineNow(string) (string, error)   { return "", nil }
+func (snapPool) SwitchChannel(string) error       { return nil }
 func (snapPool) OrderFunc(string) func() []string { return nil }
 func (snapPool) RecheckLinks(context.Context, string) (runner.LinkRecheck, error) {
 	return runner.LinkRecheck{}, nil
@@ -417,4 +418,38 @@ func TestAccounts_CreateSetsPointsModeInInsert(t *testing.T) {
 	ka, err := e.s.d.Q.GetAccount(context.Background(), kid)
 	require.NoError(t, err)
 	assert.Equal(t, "drops_points", ka.PointsMode)
+}
+
+func TestAccounts_BlockedChannels(t *testing.T) {
+	e, c := accountsEnv(t)
+	id := e.createAccount("twitch", "Alpha")
+	other := e.createAccount("kick", "Beta")
+	_, tok := e.session()
+	base := "/api/accounts/" + id + "/blocked-channels"
+
+	_, b := e.do("GET", base, "", nil)
+	assert.JSONEq(t, `[]`, string(b))
+
+	resp, _ := e.do("POST", base, tok, map[string]string{"channel": " XQC "})
+	assert.Equal(t, 204, resp.StatusCode)
+	resp, _ = e.do("POST", base, tok, map[string]string{"channel": "xqc"})
+	assert.Equal(t, 204, resp.StatusCode)
+	_, b = e.do("GET", base, "", nil)
+	assert.JSONEq(t, `["xqc"]`, string(b))
+	_, b = e.do("GET", "/api/accounts/"+other+"/blocked-channels", "", nil)
+	assert.JSONEq(t, `[]`, string(b))
+	assert.Equal(t, []string{id, id}, c.settingsList(), "the runner hears every change")
+
+	resp, _ = e.do("POST", base, tok, map[string]string{"channel": " "})
+	assert.Equal(t, 400, resp.StatusCode)
+	resp, _ = e.do("POST", "/api/accounts/nope/blocked-channels", tok, map[string]string{"channel": "x"})
+	assert.Equal(t, 404, resp.StatusCode)
+	resp, _ = e.do("POST", base, "", map[string]string{"channel": "x"})
+	assert.Equal(t, 403, resp.StatusCode)
+
+	resp, _ = e.do("DELETE", base+"/XQC", tok, nil)
+	assert.Equal(t, 204, resp.StatusCode)
+	_, b = e.do("GET", base, "", nil)
+	assert.JSONEq(t, `[]`, string(b))
+	assert.Equal(t, []string{id, id, id}, c.settingsList())
 }

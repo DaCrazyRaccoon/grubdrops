@@ -30,6 +30,7 @@ type fakePool struct {
 	orders     map[string][]string
 	resets     []string
 	mineNow    []string
+	switched   []string
 	recheck    []string
 	recheckRes runner.LinkRecheck
 	recheckErr error
@@ -102,6 +103,20 @@ func (f *fakePool) MineNow(id string) (string, error) {
 	}
 	return "", runner.ErrNotRunning
 }
+
+// SwitchChannel mirrors the real pool: only a campaign watch switches.
+func (f *fakePool) SwitchChannel(id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, s := range f.snaps {
+		if s.AccountID == id && s.State == runner.StateWatching {
+			f.switched = append(f.switched, id)
+			return nil
+		}
+	}
+	return runner.ErrNotRunning
+}
+
 func (f *fakePool) OrderFunc(id string) func() []string {
 	return func() []string {
 		f.mu.Lock()

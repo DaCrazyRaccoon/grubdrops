@@ -501,6 +501,7 @@ func (ro *roster) runnerConfig(ctx context.Context, a gen.Account, b platform.Ba
 		InventorySweep:        true,
 		TickInterval:          0,
 		ForceChannels:         ro.forceChannelsFor(a),
+		BlockedChannels:       ro.blockedChannelsFor(a.ID),
 		ForceLookup:           ro.forceLookupFor(a.Platform),
 		PointsMode:            func() platform.PointsMode { return ro.flags.get(a).points },
 		StreaksOverDrops:      func() bool { return ro.flags.get(a).streaksOverDrops },
@@ -519,6 +520,20 @@ func (ro *roster) forceChannelsFor(a gen.Account) func() []string {
 			return nil
 		}
 		return ro.forceFor(a.ID, a.Platform)
+	}
+}
+
+// blockedChannelsFor is the runner's BlockedChannels for the account: its
+// blocked channels read live. A failed read blocks nothing.
+func (ro *roster) blockedChannelsFor(id string) func() []string {
+	return func() []string {
+		ctx, cancel := context.WithTimeout(ro.ctx, 5*time.Second)
+		defer cancel()
+		list, err := ro.q.ListBlockedChannels(ctx, id)
+		if err != nil {
+			ro.log().Warn("read blocked channels failed", "kind", "error", "account", id, "err", err)
+		}
+		return list
 	}
 }
 

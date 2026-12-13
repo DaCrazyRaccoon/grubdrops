@@ -21,6 +21,17 @@
 		})
 	);
 
+	const chan = $derived(act.note(a.id, 'chan'));
+	const watching = $derived(r?.state === 'watching' && r.channel ? r.channel : null);
+	const blocked = $derived(act.blocked[a.id] ?? []);
+	let asking = $state(false);
+	$effect(() => {
+		void act.loadBlocked(a);
+	});
+	$effect(() => {
+		if (!watching) asking = false;
+	});
+
 	let dlg = $state<HTMLDialogElement | null>(null);
 	let editing = $state(false);
 
@@ -97,6 +108,47 @@
 			</button>
 		{/if}
 	</div>
+	{#if watching}
+		<div class="opt">
+			<div class="lbl">
+				<b>{t('accounts.channel')}<NewPill since="2.5" /></b>
+				{#if asking}
+					<small>{t('accounts.block_confirm', { channel: watching })}</small>
+				{:else}
+					<small>{watching}</small>
+				{/if}
+				{#if chan}<small class="note {chan.tone}" role={chan.tone === 'bad' ? 'alert' : 'status'}>{chan.text}</small>{/if}
+			</div>
+			<div class="acts">
+				{#if asking}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => {
+							asking = false;
+							void act.blockChannel(a, watching);
+						}}>{t('accounts.block_yes')}</button
+					>
+					<button type="button" class="btn" onclick={() => (asking = false)}>{t('accounts.cancel')}</button>
+				{:else}
+					<button type="button" class="btn" disabled={chan?.tone === 'wait'} onclick={() => act.switchChannel(a)}>{t('accounts.switch_channel')}</button>
+					<button type="button" class="btn" onclick={() => (asking = true)}>{t('accounts.block_channel')}</button>
+				{/if}
+			</div>
+		</div>
+	{/if}
+	{#if blocked.length > 0}
+		<div class="opt">
+			<div class="lbl">
+				<b>{t('accounts.blocked_h')}<NewPill since="2.5" /></b>
+				<small class="blk">
+					{#each blocked as c (c)}
+						<span class="tag">{c}<button type="button" class="x" aria-label={t('accounts.unblock', { channel: c })} onclick={() => act.unblockChannel(a, c)}>×</button></span>
+					{/each}
+				</small>
+			</div>
+		</div>
+	{/if}
 </section>
 
 <dialog class="dlg" bind:this={dlg} aria-labelledby="ag-{a.id}" onclose={() => (editing = false)} onclick={(e) => e.target === dlg && dlg?.close()}>
@@ -119,6 +171,25 @@
 </dialog>
 
 <style>
+	.blk {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.tag {
+		padding: 2px 8px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		color: var(--text);
+	}
+	.x {
+		margin-left: 4px;
+		padding: 0 2px;
+		border: 0;
+		background: none;
+		color: inherit;
+		cursor: pointer;
+	}
 	.dim {
 		color: var(--t3) !important;
 	}

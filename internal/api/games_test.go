@@ -59,6 +59,7 @@ func (p gamesFakePool) RescanPlatform(plat, _ string) {
 }
 func (gamesFakePool) OrderFunc(string) func() []string { return nil }
 func (gamesFakePool) MineNow(string) (string, error)   { return "", nil }
+func (gamesFakePool) SwitchChannel(string) error       { return nil }
 func (gamesFakePool) RecheckLinks(context.Context, string) (runner.LinkRecheck, error) {
 	return runner.LinkRecheck{}, nil
 }
