@@ -4,6 +4,8 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+## [2.5.5] — 2026-12-13
+
 ### Added
 
 - **Extra games per account (#112).** Edit next to an account's game count (on Games and in the account panel, was "Skip games…") adds games the account mines after its list, on that account only. Type a name or paste a category link to add a game no list has. Extras stay when the account changes lists, and a game the list gains later counts once. The rail shows the extra count. `GET/PUT /api/accounts/{id}/games` carry `extra`; a PUT without it keeps the extras.
