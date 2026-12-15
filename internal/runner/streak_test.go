@@ -264,6 +264,32 @@ func TestStreak_TwitchServedEndsStreakWatch(t *testing.T) {
 	forceOn(t, r, "a")
 }
 
+// Twitch's list showing the streak channel offline does not serve the
+// streak watch: it keeps the channel while the live lookup says live.
+func TestStreak_TwitchOfflineRowNotServed(t *testing.T) {
+	shrinkStreak(t, time.Hour)
+	f := platformtest.NewFake()
+	setLive(f, "a", true)
+	setLive(f, "b", true)
+	r, sf := streakRunner(f, []platform.WatchStreak{streakRow("a", false), streakRow("b", true)}, nil, "a", "b")
+	steps(t, r, 1)
+	forceOn(t, r, "b")
+
+	off := streakRow("b", true)
+	off.StreamID, off.StreamStart = "", time.Time{}
+	setRows(sf, streakRow("a", false), off)
+	expireStreakList(r)
+	dueRecheck(r)
+	steps(t, r, 1)
+	forceOn(t, r, "b")
+	r.mu.Lock()
+	key, done := r.streakKey, len(r.streakDone)
+	r.mu.Unlock()
+	if key != "b/bc-b" || done != 0 {
+		t.Fatalf("streakKey=%q streakDone=%d, want the streak watch still running", key, done)
+	}
+}
+
 // The PubSub WATCH_STREAK push for the streak channel ends the streak
 // watch at once: the next step rechecks and goes back to the order.
 func TestStreak_PubSubEndsStreakWatch(t *testing.T) {

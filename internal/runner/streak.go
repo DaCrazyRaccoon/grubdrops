@@ -148,7 +148,9 @@ func streakOwed(w platform.WatchStreak, s platform.Stream) bool {
 }
 
 // streakServedByTwitch reports whether the running streak watch on login
-// is served by Twitch's list: listed and no longer owed.
+// is served by Twitch's list: listed, live there and no longer owed. A row
+// with the channel offline says nothing about the streak: the live lookup
+// or streakWatchFor ends that watch.
 func (r *Runner) streakServedByTwitch(ctx context.Context, login string) bool {
 	r.mu.Lock()
 	key := r.streakKey
@@ -161,7 +163,7 @@ func (r *Runner) streakServedByTwitch(ctx context.Context, login string) bool {
 		return false
 	}
 	w, listed := r.twitchStreak(ctx, login, cur)
-	return listed && !streakOwed(w, cur)
+	return listed && !w.StreamStart.IsZero() && !streakOwed(w, cur)
 }
 
 // streakServeLocked marks the running streak watch served once Twitch
