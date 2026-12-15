@@ -3,6 +3,7 @@ package runner
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/grubdrops/grubdrops/internal/platform"
 	"github.com/grubdrops/grubdrops/internal/platform/platformtest"
@@ -88,6 +89,22 @@ func TestDropWatch_AddsForceChannelOnOpenCampaign(t *testing.T) {
 	steps(t, r, 2)
 	if s := r.Snapshot(); s.State != StateWatching || s.Channel != "fav" {
 		t.Fatalf("want a drop watch on fav, got %+v", s)
+	}
+}
+
+// The live check keeps that Points watch channel: missing from the
+// backend's list, it is still live on the game.
+func TestDropWatch_LiveCheckKeepsForceChannelOnOpenCampaign(t *testing.T) {
+	f := platformtest.NewFake()
+	openCampaign(f)
+	favLive(f, "fav", "rust")
+	r := newRunner(f, func(c *Config) {
+		forceCfg(f, "fav")(c)
+		c.TickInterval = time.Hour // every tick runs the live check
+	})
+	steps(t, r, 3) // pick, start, tick
+	if s := r.Snapshot(); s.State != StateWatching || s.Channel != "fav" || hasCall(f, "Stop:fav") {
+		t.Fatalf("want the drop watch kept on fav, got %+v calls=%v", s, f.Calls)
 	}
 }
 

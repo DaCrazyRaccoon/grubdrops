@@ -218,9 +218,12 @@ func (r *Runner) tick(ctx context.Context) error {
 	if tickN%every == 0 {
 		streams, err := r.cfg.Backend.ListEligibleChannels(ctx, r.cfg.Session, target.Campaign)
 		if err == nil {
+			// Same list start picked from: an open campaign's Points watch
+			// channel is missing from the backend's busiest-first list.
+			streams = r.withForceStreams(ctx, target.Campaign, streams)
 			live := false
 			for _, s := range streams {
-				if s.Channel == handle.Channel {
+				if strings.EqualFold(s.Channel, handle.Channel) {
 					live = true
 					break
 				}

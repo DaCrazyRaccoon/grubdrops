@@ -7,6 +7,7 @@ All notable changes to GrubDrops.
 ### Fixed
 
 - **Watch streak on a channel that goes offline (#121)** no longer counts as earned. GrubDrops used to log it as served by Twitch. Now the watch ends as an offline channel, and with Streaks over drops on, the account goes back to the drop the same way.
+- **Points watch channels on open drops (#122)** no longer restart every 5 minutes. The live check now finds a smaller channel that isn't among the busiest ones listed, so the watch stays put, and a channel that doesn't earn the drop is rotated out by the no-progress check like any other.
 
 ## [2.5.5] — 2026-12-13
 
