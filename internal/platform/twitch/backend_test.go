@@ -3,6 +3,8 @@ package twitch
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -137,4 +139,40 @@ func TestBackend_FetchAvatar_NullUser(t *testing.T) {
 	b := newForTest(srv.URL)
 	_, err := b.FetchAvatar(context.Background(), platform.Session{AccessToken: "tok"})
 	require.Error(t, err)
+}
+
+// A watch start connects PubSub, so a points-only account that never lists
+// campaigns still gets the channel and raid topics added right after it.
+func TestBackend_StartWatchStartsPubSub(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet { // channel page scraped for spade_url
+			_, _ = w.Write([]byte(`"spade_url":"http://` + r.Host + `/beacon"`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":{"currentUser":{"id":"42"}}}`))
+	}))
+	defer srv.Close()
+	b := newForTest(srv.URL)
+	b.pubsubDisabled = false
+	b.pubsubDial = func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("offline")
+	}
+	defer b.Close()
+
+	_, err := b.StartWatch(context.Background(), platform.Session{AccessToken: "tok"},
+		platform.Stream{Channel: "chan", ChannelID: "1", BroadcastID: "2"})
+	require.NoError(t, err)
+	b.SubscribeChannel("", "1")
+	b.SubscribeRaids("", "1")
+
+	b.pubsubMu.Lock()
+	c := b.pubsub
+	b.pubsubMu.Unlock()
+	require.NotNil(t, c, "StartWatch did not start PubSub")
+	c.mu.Lock()
+	_, video := c.topics[TopicVideoPlaybackByID("1")]
+	_, raid := c.topics[TopicRaid("1")]
+	c.mu.Unlock()
+	assert.True(t, video, "channel topic lost")
+	assert.True(t, raid, "raid topic lost")
 }

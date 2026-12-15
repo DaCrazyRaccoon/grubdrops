@@ -438,6 +438,8 @@ func (b *BrowserBackend) InventoryProgress(ctx context.Context, s platform.Sessi
 	return progs, err
 }
 
+// StartWatch also starts the account's PubSub: a points-only or game-less
+// account never lists campaigns.
 func (b *BrowserBackend) StartWatch(ctx context.Context, s platform.Session, stream platform.Stream) (platform.WatchHandle, error) {
 	if err := b.ensureAuthenticated(ctx, s); err != nil {
 		return platform.WatchHandle{}, err
@@ -449,6 +451,7 @@ func (b *BrowserBackend) StartWatch(ctx context.Context, s platform.Session, str
 		return h, err
 	}
 	h.AccountID = s.AccountID
+	b.ensurePubSub(s, a)
 	return h, nil
 }
 

@@ -128,9 +128,12 @@ func (p *PubSubClient) Close() {
 // Reconnects on disconnect with exponential backoff (capped at 60s).
 // Returns when ctx is done — never returns nil otherwise.
 func (p *PubSubClient) Run(ctx context.Context, initialTopics []string) error {
+	// Under p.mu: a watch start may AddTopic while Run is starting.
+	p.mu.Lock()
 	for _, t := range initialTopics {
 		p.topics[t] = struct{}{}
 	}
+	p.mu.Unlock()
 	backoff := time.Second
 	for {
 		if ctx.Err() != nil {

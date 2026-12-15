@@ -632,9 +632,17 @@ func (b *Backend) ReadyDrops(ctx context.Context, s platform.Session) ([]platfor
 	return b.disc.readyDrops(ctx, s)
 }
 
+// StartWatch also starts PubSub: a points-only or game-less account never
+// lists campaigns, and the runner adds the channel and raid topics right
+// after this returns.
 func (b *Backend) StartWatch(ctx context.Context, s platform.Session, stream platform.Stream) (platform.WatchHandle, error) {
 	b.c.bind(s)
-	return b.watch.start(ctx, s, stream)
+	h, err := b.watch.start(ctx, s, stream)
+	if err != nil {
+		return h, err
+	}
+	b.ensurePubSub(s)
+	return h, nil
 }
 
 func (b *Backend) Heartbeat(ctx context.Context, h platform.WatchHandle) error {
