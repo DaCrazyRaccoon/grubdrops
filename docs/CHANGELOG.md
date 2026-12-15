@@ -4,6 +4,8 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+## [2.5.6] — 2026-12-15
+
 ### Fixed
 
 - **Watch streak on a channel that goes offline (#121)** no longer counts as earned. GrubDrops used to log it as served by Twitch. Now the watch ends as an offline channel, and with Streaks over drops on, the account goes back to the drop the same way.
