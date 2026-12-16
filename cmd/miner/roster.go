@@ -216,13 +216,14 @@ func (n *accountNames) replace(accts []gen.Account) {
 // liveFlags are the account settings a runner reads live, so a change
 // applies without a rebuild.
 type liveFlags struct {
-	skipSleep        bool
-	points           platform.PointsMode
-	streaksOverDrops bool
+	skipSleep bool
+	points    platform.PointsMode
+	// streaks is the account's Streaks over drops mode (store.Streaks*).
+	streaks string
 }
 
 func flagsOf(a gen.Account) liveFlags {
-	return liveFlags{skipSleep: a.SkipSleep != 0, points: pointsModeOf(a), streaksOverDrops: a.StreaksOverDrops != 0}
+	return liveFlags{skipSleep: a.SkipSleep != 0, points: pointsModeOf(a), streaks: a.StreaksOverDrops}
 }
 
 // pointsModeOf is the points mode account a runs with: its stored mode on
@@ -504,7 +505,7 @@ func (ro *roster) runnerConfig(ctx context.Context, a gen.Account, b platform.Ba
 		BlockedChannels:       ro.blockedChannelsFor(a.ID),
 		ForceLookup:           ro.forceLookupFor(a.Platform),
 		PointsMode:            func() platform.PointsMode { return ro.flags.get(a).points },
-		StreaksOverDrops:      func() bool { return ro.flags.get(a).streaksOverDrops },
+		StreaksOverDrops:      ro.streaksOverDropsFor(a),
 		OnPointsBalance:       ro.pointsBalanceHook(a),
 	}
 }
@@ -837,6 +838,8 @@ type runSettings struct {
 	raids bool
 	// streak is the watch streak setting.
 	streak bool
+	// overDrops is the global Streaks over drops setting.
+	overDrops bool
 	// second is the second channel setting.
 	second bool
 	// share is the experimental share of the Android catalog with TV
@@ -896,12 +899,13 @@ func (ro *roster) readRunSettings() (c runSettings, ok bool) {
 		streak, e9 := ro.settings.WatchStreak(ctx)
 		second, e10 := ro.settings.SecondStream(ctx)
 		seed, e11 := ro.settings.SleepSeed(ctx)
-		if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11); err != nil {
+		overDrops, e12 := ro.settings.StreaksOverDrops(ctx)
+		if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12); err != nil {
 			// Not cached: the next read tries again.
 			ro.log().Warn("read runner settings failed", "kind", "error", "err", err)
 			return c, false
 		}
-		c = runSettings{lang: lang, priority: plan.Priority(p), scan: time.Duration(n) * time.Minute, preempt: on, raids: raids, streak: streak, second: second, share: share, daily: daily}
+		c = runSettings{lang: lang, priority: plan.Priority(p), scan: time.Duration(n) * time.Minute, preempt: on, raids: raids, streak: streak, overDrops: overDrops, second: second, share: share, daily: daily}
 		start, ok1 := timeutil.ParseClock(sw.Start)
 		end, ok2 := timeutil.ParseClock(sw.End)
 		c.sleep = sw.Enabled && ok1 && ok2 && start != end
@@ -938,6 +942,15 @@ func (ro *roster) followRaids() bool { return ro.runSettings().raids }
 
 // watchStreak is the watch streak setting. A failed read gives off.
 func (ro *roster) watchStreak() bool { return ro.runSettings().streak }
+
+// streaksOverDropsFor is the runner's StreaksOverDrops for account a: its
+// own mode read live, the global setting while the mode is default. A
+// failed settings read gives off for a default account.
+func (ro *roster) streaksOverDropsFor(a gen.Account) func() bool {
+	return func() bool {
+		return store.StreaksOverDrops(ro.flags.get(a).streaks, ro.runSettings().overDrops)
+	}
+}
 
 // secondStream is the second channel setting. A failed read gives off.
 func (ro *roster) secondStream() bool { return ro.runSettings().second }

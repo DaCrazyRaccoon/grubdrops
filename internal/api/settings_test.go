@@ -573,6 +573,23 @@ func TestSettings_WatchStreak(t *testing.T) {
 	assert.False(t, got.WatchStreak)
 }
 
+// Global Streaks over drops reads off by default and saves. Runners read it
+// at each check, so a change needs no live apply.
+func TestSettings_StreaksOverDrops(t *testing.T) {
+	e := newSettingsEnv(t)
+	_, b := e.do("GET", "/settings", nil)
+	var got settingsBody
+	require.NoError(t, json.Unmarshal(b, &got))
+	assert.False(t, got.StreaksOverDrops, "off by default")
+
+	code, b := e.do("PUT", "/settings", map[string]any{"streaks_over_drops": true})
+	require.Equal(t, 200, code)
+	require.NoError(t, json.Unmarshal(b, &got))
+	assert.True(t, got.StreaksOverDrops)
+	assert.Equal(t, 0, e.live, "read at each check, no live apply")
+	assert.Equal(t, 0, e.rescans, "no rescan")
+}
+
 // Second channel reads off by default, saves, and a change tells every
 // runner to apply it live; an unchanged value does not.
 func TestSettings_SecondStream(t *testing.T) {

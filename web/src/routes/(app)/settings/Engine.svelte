@@ -9,6 +9,7 @@
 	import { withScheme } from '$lib/hint';
 	import { t } from '$lib/i18n/index.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import NewPill from '$lib/components/NewPill.svelte';
 	import { SCAN_INTERVALS, SLEEP_JITTERS, isProxyURL, minutesLabel, sleepProblem } from '$lib/settings';
 	import SectionHead from './SectionHead.svelte';
 
@@ -202,6 +203,23 @@
 				onclick={() => save('watch_streak', { watch_streak: !s.watch_streak })}
 			></button>
 		</div>
+		{#if s.watch_streak}
+			<div class="row">
+				<div class="lbl">
+					<b id="over-l">{t('settings.streaks_over_drops')}<NewPill since="2.5" /></b>
+					<small>{t('settings.streaks_over_drops_sub')}</small>
+					{#if errs.streaks_over_drops}<small class="bad">{t('settings.save_failed')}</small>{/if}
+				</div>
+				<button
+					type="button"
+					class="sw"
+					role="switch"
+					aria-checked={s.streaks_over_drops}
+					aria-labelledby="over-l"
+					onclick={() => save('streaks_over_drops', { streaks_over_drops: !s.streaks_over_drops })}
+				></button>
+			</div>
+		{/if}
 		<div class="row">
 			<div class="lbl">
 				<b id="second-l">{t('settings.second_stream')}</b>

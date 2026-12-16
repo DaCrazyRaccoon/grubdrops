@@ -13,7 +13,7 @@
 		"skip_count": 0,
 		"skip_sleep": false,
 		"points_mode": "off",
-		"streaks_over_drops": false,
+		"streaks_over_drops": "default",
 		"auth": {
 			"ok": true,
 			"detail": "token valid",
@@ -34,7 +34,7 @@
 		"skip_count": 0,
 		"skip_sleep": false,
 		"points_mode": "off",
-		"streaks_over_drops": false,
+		"streaks_over_drops": "default",
 		"auth": {
 			"ok": true,
 			"detail": "token valid",
@@ -55,7 +55,7 @@
 		"skip_count": 0,
 		"skip_sleep": false,
 		"points_mode": "off",
-		"streaks_over_drops": false,
+		"streaks_over_drops": "default",
 		"auth": {
 			"ok": false,
 			"detail": "session expired",

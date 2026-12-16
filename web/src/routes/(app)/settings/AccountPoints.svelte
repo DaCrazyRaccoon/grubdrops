@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Account } from '$lib/api/types';
+	import type { Account, StreaksMode } from '$lib/api/types';
 	import { fieldKey, pointsTotal } from '$lib/account-panel';
 	import { pointsSupported } from '$lib/accounts';
 	import NewPill from '$lib/components/NewPill.svelte';
@@ -27,6 +27,11 @@
 	const err = $derived(act.note(a.id, 'points'));
 	const streaksErr = $derived(act.note(a.id, 'streaks'));
 	const PLATFORM = { twitch: 'Twitch', kick: 'Kick' } as const;
+	const STREAKS: { mode: StreaksMode; key: string }[] = [
+		{ mode: 'default', key: 'accounts.streaks_default' },
+		{ mode: 'on', key: 'accounts.streaks_on' },
+		{ mode: 'off', key: 'accounts.streaks_off' }
+	];
 </script>
 
 <section class="sec" aria-labelledby="pt-{a.id}">
@@ -53,15 +58,16 @@
 					>
 					<small>{t('accounts.streaks_over_drops_sub')}</small>
 				</div>
-				<button
-					type="button"
-					class="sw"
-					role="switch"
-					aria-checked={a.streaks_over_drops}
-					aria-labelledby="so-{a.id}"
-					disabled={act.marks[fieldKey(a.id, 'streaks')] === 'wait'}
-					onclick={() => act.setStreaksOverDrops(a, !a.streaks_over_drops)}
-				></button>
+				<div class="seg" role="group" aria-labelledby="so-{a.id}">
+					{#each STREAKS as c (c.mode)}
+						<button
+							type="button"
+							aria-pressed={a.streaks_over_drops === c.mode}
+							disabled={act.marks[fieldKey(a.id, 'streaks')] === 'wait'}
+							onclick={() => a.streaks_over_drops !== c.mode && act.setStreaksOverDrops(a, c.mode)}>{t(c.key)}</button
+						>
+					{/each}
+				</div>
 			</div>
 			{#if streaksErr}<p class="note bad" role="alert">{streaksErr.text}</p>{/if}
 		{/if}

@@ -329,6 +329,7 @@ const (
 	keyPreempt            = "settings:preempt"
 	keyFollowRaids        = "settings:follow_raids"
 	keyWatchStreak        = "settings:watch_streak"
+	keyStreaksOverDrops   = "settings:streaks_over_drops"
 	keySecondStream       = "settings:second_stream"
 	keyKickDailyReward    = "settings:kick_daily_reward"
 	keyExpShareCatalog    = "settings:exp_share_catalog"
@@ -388,6 +389,17 @@ func (s *Settings) WatchStreak(ctx context.Context) (bool, error) {
 
 func (s *Settings) SetWatchStreak(ctx context.Context, on bool) error {
 	return s.setBool(ctx, keyWatchStreak, on)
+}
+
+// StreaksOverDrops reports whether a Twitch drop watch may leave for a Points
+// watch channel owed its watch streak, for accounts left at the default.
+// Default off.
+func (s *Settings) StreaksOverDrops(ctx context.Context) (bool, error) {
+	return s.boolKey(ctx, keyStreaksOverDrops, false)
+}
+
+func (s *Settings) SetStreaksOverDrops(ctx context.Context, on bool) error {
+	return s.setBool(ctx, keyStreaksOverDrops, on)
 }
 
 // SecondStream reports whether a Twitch Points watch also watches the next

@@ -357,13 +357,16 @@ export interface Account {
 	skip_sleep: boolean;
 	/** off: no Force watch, no points. drops_points: Force watch when no drop is live, bonus claimed while watching. points_only: no drops, Force watch channels only. */
 	points_mode: PointsMode;
-	/** true: a Twitch drop watch may leave for a Points watch channel owed its watch streak, then come back. */
-	streaks_over_drops: boolean;
+	/** default follows the global setting; on: a Twitch drop watch may leave for a Points watch channel owed its watch streak, then come back. */
+	streaks_over_drops: StreaksMode;
 	auth: AccountAuth | null;
 }
 
 /** How an account treats channel points. */
 export type PointsMode = 'off' | 'drops_points' | 'points_only';
+
+/** Per-account Streaks over drops: default follows Settings → Engine. */
+export type StreaksMode = 'default' | 'on' | 'off';
 
 /** ok: last read worked. pending: not read yet. error: last read failed, balance is the last good one. unavailable: no channel points there (Kick, or a Twitch channel without them). off: not read while the account is paused or its points mode is off, balance is the last one read. */
 export type PointsStatus = 'ok' | 'pending' | 'error' | 'unavailable' | 'off';
@@ -489,6 +492,8 @@ export interface Settings {
 	follow_raids: boolean;
 	/** Twitch: watch each new Points watch broadcast for its watch streak first. Off by default. */
 	watch_streak: boolean;
+	/** Twitch: a drop watch may leave for an owed watch streak, for accounts left at default. Off by default. */
+	streaks_over_drops: boolean;
 	/** Twitch: a Points watch also watches the next live Points watch channel. Off by default. */
 	second_stream: boolean;
 	/** Experimental: Kick accounts claim their daily reward. Off by default. */
@@ -544,6 +549,7 @@ export interface SettingsPatch {
 	preempt?: boolean;
 	follow_raids?: boolean;
 	watch_streak?: boolean;
+	streaks_over_drops?: boolean;
 	second_stream?: boolean;
 	kick_daily_reward?: boolean;
 	exp_share_catalog?: boolean;

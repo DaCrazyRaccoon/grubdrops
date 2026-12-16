@@ -96,7 +96,7 @@ function acct(id: string, name: string, platform: Platform, mode: PointsMode, en
 		extra_count: 0,
 		skip_sleep: false,
 		points_mode: mode,
-		streaks_over_drops: false,
+		streaks_over_drops: 'default',
 		auth: null
 	};
 }

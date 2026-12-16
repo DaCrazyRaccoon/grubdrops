@@ -24,7 +24,7 @@ type Account struct {
 	SkipSleep        int64          `json:"skip_sleep"`
 	PointsMode       string         `json:"points_mode"`
 	ListID           sql.NullString `json:"list_id"`
-	StreaksOverDrops int64          `json:"streaks_over_drops"`
+	StreaksOverDrops string         `json:"streaks_over_drops"`
 }
 
 type AccountBlockedChannel struct {

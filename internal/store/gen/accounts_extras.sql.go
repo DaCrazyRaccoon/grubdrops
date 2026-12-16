@@ -163,7 +163,7 @@ UPDATE accounts SET streaks_over_drops = ?, updated_at = ? WHERE id = ?
 `
 
 type SetAccountStreaksOverDropsParams struct {
-	StreaksOverDrops int64  `json:"streaks_over_drops"`
+	StreaksOverDrops string `json:"streaks_over_drops"`
 	UpdatedAt        int64  `json:"updated_at"`
 	ID               string `json:"id"`
 }

@@ -151,39 +151,46 @@ func TestAccounts_StreaksOverDrops(t *testing.T) {
 	ctx := context.Background()
 	_, tok := e.session()
 
-	on := func() bool {
+	mode := func() string {
 		t.Helper()
 		_, body := e.do("GET", "/api/accounts", "", nil)
 		var list []map[string]any
 		unmarshal(t, body, &list)
 		require.Len(t, list, 1)
-		v, ok := list[0]["streaks_over_drops"].(bool)
+		v, ok := list[0]["streaks_over_drops"].(string)
 		require.True(t, ok, "streaks_over_drops missing: %v", list[0])
 		return v
 	}
-	assert.False(t, on(), "off by default")
+	put := func(tok string, body any) int {
+		t.Helper()
+		resp, b := e.do("PUT", "/api/accounts/"+id+"/streaks-over-drops", tok, body)
+		require.NotEqual(t, 500, resp.StatusCode, string(b))
+		return resp.StatusCode
+	}
+	assert.Equal(t, "default", mode(), "follows the global setting by default")
 	before := len(c.changedList())
 	live := len(c.settingsList())
 
-	resp, b := e.do("PUT", "/api/accounts/"+id+"/streaks-over-drops", tok, map[string]bool{"streaks_over_drops": true})
-	require.Equal(t, 204, resp.StatusCode, string(b))
+	require.Equal(t, 204, put(tok, map[string]string{"streaks_over_drops": "on"}))
 	a, err := e.s.d.Q.GetAccount(ctx, id)
 	require.NoError(t, err)
-	assert.EqualValues(t, 1, a.StreaksOverDrops)
-	assert.True(t, on())
+	assert.Equal(t, store.StreaksOn, a.StreaksOverDrops)
+	assert.Equal(t, "on", mode())
 	assert.Equal(t, before, len(c.changedList()), "no rebuild")
-	assert.Equal(t, []string{id}, c.settingsList()[live:], "the runner takes the flag live")
+	assert.Equal(t, []string{id}, c.settingsList()[live:], "the runner takes the mode live")
 
-	resp, _ = e.do("PUT", "/api/accounts/"+id+"/streaks-over-drops", tok, map[string]bool{"streaks_over_drops": false})
-	require.Equal(t, 204, resp.StatusCode)
-	assert.False(t, on())
+	require.Equal(t, 204, put(tok, map[string]string{"streaks_over_drops": "off"}))
+	assert.Equal(t, "off", mode())
+	require.Equal(t, 204, put(tok, map[string]string{"streaks_over_drops": "default"}))
+	assert.Equal(t, "default", mode())
 
-	resp, _ = e.do("PUT", "/api/accounts/"+id+"/streaks-over-drops", tok, map[string]any{})
-	assert.Equal(t, 400, resp.StatusCode)
-	resp, _ = e.do("PUT", "/api/accounts/nope/streaks-over-drops", tok, map[string]bool{"streaks_over_drops": true})
+	assert.Equal(t, 400, put(tok, map[string]any{}))
+	assert.Equal(t, 400, put(tok, map[string]string{"streaks_over_drops": "maybe"}))
+	assert.Equal(t, 400, put(tok, map[string]bool{"streaks_over_drops": true}), "the old bool body")
+	assert.Equal(t, "default", mode(), "a refused body changes nothing")
+	resp, _ := e.do("PUT", "/api/accounts/nope/streaks-over-drops", tok, map[string]string{"streaks_over_drops": "on"})
 	assert.Equal(t, 404, resp.StatusCode)
-	resp, _ = e.do("PUT", "/api/accounts/"+id+"/streaks-over-drops", "", map[string]bool{"streaks_over_drops": true})
-	assert.Equal(t, 403, resp.StatusCode)
+	assert.Equal(t, 403, put("", map[string]string{"streaks_over_drops": "on"}))
 }
 
 func TestRunnerJSON_SleepUntil(t *testing.T) {

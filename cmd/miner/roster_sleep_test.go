@@ -199,6 +199,39 @@ func TestRoster_WatchStreak(t *testing.T) {
 	assert.False(t, cfg.WatchStreak())
 }
 
+// The runner's StreaksOverDrops follows the global setting while the
+// account is at default, live after settingsChanged; on and off override it.
+func TestRoster_StreaksOverDrops(t *testing.T) {
+	e := newRosterEnv(t)
+	e.ro.settings = store.NewSettings(e.q)
+	a := e.account(t, "a1", 1, true)
+	cfg := e.ro.runnerConfig(e.ctx, a, e.fake, platform.Session{}, nil)
+	require.NotNil(t, cfg.StreaksOverDrops)
+	assert.False(t, cfg.StreaksOverDrops(), "default follows the global, off by default")
+
+	require.NoError(t, e.ro.settings.SetStreaksOverDrops(e.ctx, true))
+	e.ro.settingsChanged()
+	assert.True(t, cfg.StreaksOverDrops(), "default follows the global on")
+
+	mode := func(m string) {
+		t.Helper()
+		require.NoError(t, e.q.SetAccountStreaksOverDrops(e.ctx, gen.SetAccountStreaksOverDropsParams{
+			StreaksOverDrops: m, UpdatedAt: time.Now().Unix(), ID: "a1",
+		}))
+		e.ro.accountSettingsChanged("a1")
+	}
+	mode(store.StreaksOff)
+	assert.False(t, cfg.StreaksOverDrops(), "off overrides the global on")
+
+	require.NoError(t, e.ro.settings.SetStreaksOverDrops(e.ctx, false))
+	e.ro.settingsChanged()
+	mode(store.StreaksOn)
+	assert.True(t, cfg.StreaksOverDrops(), "on overrides the global off")
+
+	mode(store.StreaksDefault)
+	assert.False(t, cfg.StreaksOverDrops(), "back to the global")
+}
+
 // The runner's SecondStream reads the saved setting, off by default, live
 // after settingsChanged.
 func TestRoster_SecondStream(t *testing.T) {

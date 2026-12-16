@@ -111,6 +111,10 @@ type settingsBody struct {
 	// WatchStreak serves each new Points watch broadcast its Twitch watch
 	// streak first. Read at each force pick and recheck.
 	WatchStreak bool `json:"watch_streak"`
+	// StreaksOverDrops lets a Twitch drop watch leave for a Points watch
+	// channel owed its watch streak, for accounts left at default. Read at
+	// each check.
+	StreaksOverDrops bool `json:"streaks_over_drops"`
 	// SecondStream makes a Twitch Points watch watch a second channel too.
 	// Read live.
 	SecondStream bool `json:"second_stream"`
@@ -228,6 +232,9 @@ func (s *server) loadSettings(ctx context.Context) (settingsBody, error) {
 		return b, err
 	}
 	if b.WatchStreak, err = st.WatchStreak(ctx); err != nil {
+		return b, err
+	}
+	if b.StreaksOverDrops, err = st.StreaksOverDrops(ctx); err != nil {
 		return b, err
 	}
 	if b.SecondStream, err = st.SecondStream(ctx); err != nil {
@@ -352,14 +359,15 @@ type settingsPut struct {
 		Canary       *bool `json:"canary"`
 		RewardCodes  *bool `json:"reward_codes"`
 	} `json:"notify"`
-	UpdateAuto      *bool `json:"update_auto"`
-	ScanIntervalMin *int  `json:"scan_interval_min"`
-	Preempt         *bool `json:"preempt"`
-	FollowRaids     *bool `json:"follow_raids"`
-	WatchStreak     *bool `json:"watch_streak"`
-	SecondStream    *bool `json:"second_stream"`
-	KickDailyReward *bool `json:"kick_daily_reward"`
-	ExpShareCatalog *bool `json:"exp_share_catalog"`
+	UpdateAuto       *bool `json:"update_auto"`
+	ScanIntervalMin  *int  `json:"scan_interval_min"`
+	Preempt          *bool `json:"preempt"`
+	FollowRaids      *bool `json:"follow_raids"`
+	WatchStreak      *bool `json:"watch_streak"`
+	StreaksOverDrops *bool `json:"streaks_over_drops"`
+	SecondStream     *bool `json:"second_stream"`
+	KickDailyReward  *bool `json:"kick_daily_reward"`
+	ExpShareCatalog  *bool `json:"exp_share_catalog"`
 	// ShareCatalogAvailable is accepted so a client can send the GET body
 	// back. Ignored.
 	ShareCatalogAvailable json.RawMessage `json:"share_catalog_available"`
@@ -684,6 +692,11 @@ func (s *server) applyEngineSettings(ctx context.Context, req settingsPut) error
 	}
 	if req.WatchStreak != nil {
 		if err := st.SetWatchStreak(ctx, *req.WatchStreak); err != nil {
+			return err
+		}
+	}
+	if req.StreaksOverDrops != nil {
+		if err := st.SetStreaksOverDrops(ctx, *req.StreaksOverDrops); err != nil {
 			return err
 		}
 	}

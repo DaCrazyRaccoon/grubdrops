@@ -67,9 +67,10 @@ type accountJSON struct {
 	ExtraCount   int     `json:"extra_count"` // its extra games that are not on its list
 	SkipSleep    bool    `json:"skip_sleep"`  // true: ignores the sleep window
 	PointsMode   string  `json:"points_mode"` // off, drops_points or points_only
-	// StreaksOverDrops true: a Twitch drop watch may leave for a Points
-	// watch channel owed its watch streak, then come back.
-	StreaksOverDrops bool             `json:"streaks_over_drops"`
+	// StreaksOverDrops is default (the global setting), on or off: on lets
+	// a Twitch drop watch leave for a Points watch channel owed its watch
+	// streak, then come back.
+	StreaksOverDrops string           `json:"streaks_over_drops"`
 	Auth             *accountAuthJSON `json:"auth"` // null until a check has run
 }
 
@@ -126,7 +127,7 @@ func (s *server) listAccounts(w http.ResponseWriter, r *http.Request) {
 			SkipSleep:  a.SkipSleep != 0,
 			PointsMode: a.PointsMode,
 
-			StreaksOverDrops: a.StreaksOverDrops != 0,
+			StreaksOverDrops: a.StreaksOverDrops,
 		}
 		if c, ok := counts[a.ID]; ok {
 			item.GameCount, item.SkipCount, item.ExtraCount = c.Games, c.Skips, c.Extras
@@ -338,30 +339,27 @@ func (s *server) setAccountSkipSleep(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// setAccountStreaksOverDrops turns Streaks over drops on or off for the
-// account. The runner reads it live: a drop watch looks at its next tick, and
-// a streak watch already running ends as usual.
+// setAccountStreaksOverDrops sets the account's Streaks over drops to
+// default (follow the global setting), on or off. The runner reads it live:
+// a drop watch looks at its next tick, and a streak watch already running
+// ends as usual.
 func (s *server) setAccountStreaksOverDrops(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	var body struct {
-		StreaksOverDrops *bool `json:"streaks_over_drops"`
+		StreaksOverDrops *string `json:"streaks_over_drops"`
 	}
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if body.StreaksOverDrops == nil {
+	if body.StreaksOverDrops == nil || !store.ValidStreaksMode(*body.StreaksOverDrops) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
 	if _, ok := s.account(w, r, id); !ok {
 		return
 	}
-	var v int64
-	if *body.StreaksOverDrops {
-		v = 1
-	}
 	if err := s.d.Q.SetAccountStreaksOverDrops(r.Context(), gen.SetAccountStreaksOverDropsParams{
-		StreaksOverDrops: v, UpdatedAt: time.Now().Unix(), ID: id,
+		StreaksOverDrops: *body.StreaksOverDrops, UpdatedAt: time.Now().Unix(), ID: id,
 	}); err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return

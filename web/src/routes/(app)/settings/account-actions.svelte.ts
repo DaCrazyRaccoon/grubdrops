@@ -1,7 +1,7 @@
 import { getContext } from 'svelte';
 import { api } from '$lib/app';
 import { ApiError } from '$lib/api/client';
-import type { Account, PointsMode } from '$lib/api/types';
+import type { Account, PointsMode, StreaksMode } from '$lib/api/types';
 import { fieldKey, ROW_NOTES, type Field, type NoteKind } from '$lib/account-panel';
 import { renameRequest } from '$lib/accounts';
 import { t } from '$lib/i18n/index.svelte';
@@ -158,13 +158,13 @@ export class AccountActions {
 		);
 	}
 
-	setStreaksOverDrops(a: Account, on: boolean): Promise<boolean> {
+	setStreaksOverDrops(a: Account, mode: StreaksMode): Promise<boolean> {
 		const prev = a.streaks_over_drops;
-		a.streaks_over_drops = on;
+		a.streaks_over_drops = mode;
 		return this.save(
 			a,
 			'streaks',
-			() => api.setStreaksOverDrops(a.id, on),
+			() => api.setStreaksOverDrops(a.id, mode),
 			t('accounts.pause_failed', { name: a.name }),
 			() => (a.streaks_over_drops = prev)
 		);
