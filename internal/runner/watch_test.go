@@ -184,17 +184,62 @@ func TestWatch_VanishSkipsBenefit(t *testing.T) {
 	}
 }
 
-func TestWatch_NeverEnrolledSkipsAfterSix(t *testing.T) {
+// #126: a busy allow-listed Twitch channel can serve a drop and credit
+// nothing. A drop missing from inventory rotates to the next channel; only
+// maxDryChannels dry channels skip it as claimed or a ghost.
+func TestWatch_TwitchMissingDropRotatesThenSkips(t *testing.T) {
 	f := platformtest.NewFake()
-	sk := &fakeSkips{}
-	r := watching(t, f, func(c *Config) { c.Skips = sk; c.Platform = "twitch" })
-	steps(t, r, 5)
-	if r.State() != StateWatching || len(sk.recorded) != 0 {
-		t.Fatalf("early: %s %v", r.State(), sk.recorded)
+	f.Campaigns = []platform.Campaign{camp("c1", "Rust", "d1")}
+	f.Streams["c1"] = []platform.Stream{
+		{Channel: "a", ViewerCount: 30},
+		{Channel: "b", ViewerCount: 20},
+		{Channel: "c", ViewerCount: 10},
 	}
-	steps(t, r, 1)
-	if r.State() != StatePicking || len(sk.recorded) != 1 {
+	sk := &fakeSkips{}
+	r := newRunner(f, func(c *Config) { c.Skips = sk; c.Platform = "twitch" })
+	steps(t, r, 2)
+	for i, ch := range []string{"a", "b"} {
+		steps(t, r, freezeThreshold-1)
+		if r.State() != StateWatching {
+			t.Fatalf("channel %s left early: %s", ch, r.State())
+		}
+		steps(t, r, 1)
+		if r.State() != StateStarting || !hasCall(f, "Stop:"+ch) || len(sk.recorded) != 0 {
+			t.Fatalf("channel %d: state=%s rec=%v calls=%v", i, r.State(), sk.recorded, f.Calls)
+		}
+		steps(t, r, 1) // start on the next channel
+	}
+	if !hasCall(f, "Start:c") || r.State() != StateWatching {
+		t.Fatalf("state=%s calls=%v", r.State(), f.Calls)
+	}
+	steps(t, r, freezeThreshold)
+	if r.State() != StatePicking || len(sk.recorded) != 1 || sk.recorded[0] != "d1" {
 		t.Fatalf("state=%s rec=%v", r.State(), sk.recorded)
+	}
+}
+
+// A drop that shows up in inventory on a later channel starts the dry count
+// over.
+func TestWatch_TwitchDropCreditedResetsDryChannels(t *testing.T) {
+	f := platformtest.NewFake()
+	f.Campaigns = []platform.Campaign{camp("c1", "Rust", "d1")}
+	f.Campaigns[0].Benefits[0].RequiredMinutes = 1000
+	f.Streams["c1"] = []platform.Stream{{Channel: "a", ViewerCount: 30}, {Channel: "b", ViewerCount: 20}}
+	sk := &fakeSkips{}
+	r := newRunner(f, func(c *Config) { c.Skips = sk; c.Platform = "twitch" })
+	steps(t, r, 2+freezeThreshold+1) // a credits nothing; start on b
+	if !hasCall(f, "Start:b") {
+		t.Fatalf("calls=%v", f.Calls)
+	}
+	f.Mu.Lock()
+	f.Progress["d1"] = &platform.Progress{BenefitID: "d1"}
+	f.Mu.Unlock()
+	steps(t, r, 1)
+	r.mu.Lock()
+	dry := r.dryChannels["d1"]
+	r.mu.Unlock()
+	if dry != 0 || r.State() != StateWatching {
+		t.Fatalf("dry=%d state=%s", dry, r.State())
 	}
 }
 

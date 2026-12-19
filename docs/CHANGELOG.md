@@ -4,6 +4,12 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+## [2.5.7] — 2026-12-20
+
+### Fixed
+
+- **Twitch drops that never start on a busy channel (#126).** Some channels serve a drop yet credit no watch time, like the official Battlefield REDSEC Elite Series broadcast. GrubDrops watched the busiest one for 6 minutes, then skipped the drop for good. Now a drop with no minutes after 5 minutes moves to the next channel, and is skipped only after 3 channels credit nothing.
+
 ## [2.5.6] — 2026-12-15
 
 ### Fixed

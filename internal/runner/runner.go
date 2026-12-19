@@ -196,6 +196,7 @@ type Runner struct {
 
 	// Per-watch safeguards (watch.go).
 	stalled          map[string]time.Time // channel -> cooldown end
+	dryChannels      map[string]int       // benefit -> channels that credited it nothing
 	tickN            int
 	noProgress       int // consecutive polls without a row for the benefit
 	noAdvance        int // consecutive polls with flat minutes
@@ -241,6 +242,7 @@ func New(cfg Config) *Runner {
 		switchCh: make(chan struct{}, 1),
 		settings: make(chan struct{}, 1),
 
+		dryChannels:   map[string]int{},
 		lastMilestone: -1,
 	}
 	r.pointsWas, r.onlyWas = r.pointsOn(), r.pointsOnly()
