@@ -19,9 +19,9 @@ const (
 	// vanishThreshold: consecutive polls without the benefit, after it had
 	// progress, before it counts as claimed elsewhere or expired.
 	vanishThreshold = 3
-	// neverEnrolledThreshold: polls to wait for a benefit that never appeared
-	// (claimed already, or a ghost). 1.x synthSkipThreshold.
-	neverEnrolledThreshold = 6
+	// maxDryChannels: channels that credited a Twitch drop nothing before it
+	// counts as claimed already or a ghost and is skipped.
+	maxDryChannels = 3
 	// freezeThreshold: consecutive flat polls before rotating channel.
 	freezeThreshold = 5
 	// stalledChannelCooldown keeps a frozen channel out of the pick.
@@ -293,6 +293,7 @@ func (r *Runner) tick(ctx context.Context) error {
 			return nil
 		}
 		r.mu.Lock()
+		delete(r.dryChannels, benefit.ID)
 		if p.MinutesWatched > r.lastPollMin {
 			r.noAdvance = 0
 		} else {
@@ -348,20 +349,29 @@ func (r *Runner) tick(ctx context.Context) error {
 				"channel", handle.Channel, "last_progress_min", prev)
 			r.skipCurrent(ctx, benefit.ID)
 			return nil
-		case prev == 0 && r.cfg.Platform == "kick":
-			// Kick lists a reward in /drops/progress only once it has watch
-			// time, and keeps claimed ones there flagged claimed. A missing
-			// reward has 0 minutes, so it is a flat poll: skipping it would
-			// stop the watch that has to credit it, for good (#117).
-			if n >= freezeThreshold {
-				r.rotateFrozen(ctx, handle.Channel, benefit, 0, n)
-				return nil
+		case prev == 0 && n >= freezeThreshold:
+			// A drop enters Twitch's inventory and Kick's progress only once
+			// a minute credits, so a missing drop is a flat poll. Some
+			// channels that serve the drop credit nothing (#126): rotate.
+			// Kick never gives up on a missing reward (#117); Twitch skips
+			// it once maxDryChannels channels credited nothing.
+			if r.cfg.Platform != "kick" {
+				r.mu.Lock()
+				r.dryChannels[benefit.ID]++
+				dry := r.dryChannels[benefit.ID]
+				if dry >= maxDryChannels {
+					delete(r.dryChannels, benefit.ID)
+				}
+				r.mu.Unlock()
+				if dry >= maxDryChannels {
+					slog.Warn("runner benefit never appeared in inventory (claimed or ghost); skipping", "kind", "state",
+						"account", r.cfg.AccountID, "benefit", benefit.ID, "benefit_name", benefit.Name,
+						"channel", handle.Channel, "channels_tried", dry)
+					r.skipCurrent(ctx, benefit.ID)
+					return nil
+				}
 			}
-		case n >= neverEnrolledThreshold && prev == 0:
-			slog.Warn("runner benefit never appeared in inventory (claimed or ghost); skipping", "kind", "state",
-				"account", r.cfg.AccountID, "benefit", benefit.ID, "benefit_name", benefit.Name,
-				"channel", handle.Channel, "ticks_without_progress", n)
-			r.skipCurrent(ctx, benefit.ID)
+			r.rotateFrozen(ctx, handle.Channel, benefit, 0, n)
 			return nil
 		}
 	}

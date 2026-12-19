@@ -43,7 +43,7 @@ func repeatRunner(t *testing.T, claims ClaimLog, days int, reset time.Duration) 
 func TestRepeat_LocalCountClaimsAfterRequiredPlusMargin(t *testing.T) {
 	claims := &fakeClaims{ids: map[string]bool{}}
 	r, f := repeatRunner(t, claims, 3, 24*time.Hour)
-	// Past neverEnrolledThreshold: no backend row must not skip the day.
+	// Past the missing-drop rotation: no backend row must not skip the day.
 	steps(t, r, 60+repeatMargin-1)
 	if r.State() != StateWatching {
 		t.Fatalf("state=%s after %d ticks", r.State(), 60+repeatMargin-1)
