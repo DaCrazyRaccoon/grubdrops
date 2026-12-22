@@ -488,6 +488,8 @@ export interface Settings {
 	scan_interval_min: number;
 	/** Leave a drop when a higher-ranked campaign goes live. */
 	preempt: boolean;
+	/** Preferred stream languages, first choice first; codes from STREAM_LANGUAGES. */
+	stream_languages: string[];
 	/** Twitch: join a raid from the watched channel. Off by default. */
 	follow_raids: boolean;
 	/** Twitch: watch each new Points watch broadcast for its watch streak first. Off by default. */
@@ -547,6 +549,7 @@ export interface SettingsPatch {
 	priority_mode?: Settings['priority_mode'];
 	scan_interval_min?: number;
 	preempt?: boolean;
+	stream_languages?: string[];
 	follow_raids?: boolean;
 	watch_streak?: boolean;
 	streaks_over_drops?: boolean;

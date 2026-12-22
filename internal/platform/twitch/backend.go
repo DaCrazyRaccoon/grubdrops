@@ -483,13 +483,18 @@ func (b *Backend) ListEligibleChannels(ctx context.Context, s platform.Session, 
 	// this most public campaigns (Minecraft, Apex, etc) have nothing
 	// to watch and the watcher sleeps forever.
 	slug := b.chans.dirSlug(ctx, s, c.GameID, c.Game)
+	dropsOnly := true
 	streams, err := b.chans.listForGameDirectory(ctx, s, slug)
-	if err != nil || len(streams) > 0 || c.Kind != platform.KindRepeat {
-		return streams, err
+	if err == nil && len(streams) == 0 && c.Kind == platform.KindRepeat {
+		// A repeatable watch group needs no drops-enabled stream: any live
+		// stream of its category counts.
+		dropsOnly = false
+		streams, err = b.chans.listDirectory(ctx, s, slug, dropsOnly)
 	}
-	// A repeatable watch group needs no drops-enabled stream: any live
-	// stream of its category counts.
-	return b.chans.listDirectory(ctx, s, slug, false)
+	if err != nil {
+		return nil, err
+	}
+	return b.chans.addLanguages(ctx, s, slug, dropsOnly, streams), nil
 }
 
 func (b *Backend) InventoryProgress(ctx context.Context, s platform.Session) ([]platform.Progress, error) {

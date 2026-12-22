@@ -11,6 +11,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import { SCAN_INTERVALS, SLEEP_JITTERS, isProxyURL, minutesLabel, sleepProblem } from '$lib/settings';
 	import SectionHead from './SectionHead.svelte';
+	import StreamLanguages from './StreamLanguages.svelte';
 
 	let {
 		s,
@@ -172,6 +173,7 @@
 				onclick={() => save('preempt', { preempt: !s.preempt })}
 			></button>
 		</div>
+		<StreamLanguages langs={s.stream_languages} {save} failed={errs.stream_languages} />
 		<div class="row">
 			<div class="lbl">
 				<b id="raid-l">{t('settings.follow_raids')}</b>

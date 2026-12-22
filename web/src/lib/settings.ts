@@ -55,6 +55,25 @@ export function shareCatalogToggle(s: Pick<Settings, 'share_catalog_available'>)
 /** Minutes the server accepts for scan_interval_min. */
 export const SCAN_INTERVALS = [15, 30, 60, 180, 360, 720, 1440];
 
+/** Same list as the server's platform.StreamLanguages. */
+export const STREAM_LANGUAGES = [
+	'ar', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fr', 'hi', 'hu', 'id', 'it', 'ja',
+	'ko', 'ms', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'th', 'tl', 'tr', 'uk', 'vi', 'zh'
+];
+/** Same cap as the server's platform.MaxStreamLanguages. */
+export const MAX_STREAM_LANGUAGES = 3;
+
+/** A language code's name in the UI language, capitalised; the code when unknown. */
+export function languageName(code: string, locale: string): string {
+	let name: string | undefined;
+	try {
+		name = new Intl.DisplayNames([locale], { type: 'language' }).of(code);
+	} catch {
+		// An unsupported locale: show the code.
+	}
+	return name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : code;
+}
+
 /** Sleep window shifts offered, in minutes; 0 keeps the set times. The server allows 0 to 120. */
 export const SLEEP_JITTERS = [0, 10, 20, 30, 45, 60, 90, 120];
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/grubdrops/grubdrops/internal/netutil"
 	"github.com/grubdrops/grubdrops/internal/notify"
+	"github.com/grubdrops/grubdrops/internal/platform"
 	"github.com/grubdrops/grubdrops/internal/store"
 	"github.com/grubdrops/grubdrops/internal/timeutil"
 )
@@ -106,6 +107,9 @@ type settingsBody struct {
 	// ScanIntervalMin is how often accounts check for new campaigns.
 	ScanIntervalMin int  `json:"scan_interval_min"`
 	Preempt         bool `json:"preempt"`
+	// StreamLanguages are the preferred stream languages, first choice
+	// first. Read at each channel pick.
+	StreamLanguages []string `json:"stream_languages"`
 	// FollowRaids joins raids from the watched Twitch channel. Read live.
 	FollowRaids bool `json:"follow_raids"`
 	// WatchStreak serves each new Points watch broadcast its Twitch watch
@@ -227,6 +231,12 @@ func (s *server) loadSettings(ctx context.Context) (settingsBody, error) {
 	}
 	if b.Preempt, err = st.Preempt(ctx); err != nil {
 		return b, err
+	}
+	if b.StreamLanguages, err = st.StreamLanguages(ctx); err != nil {
+		return b, err
+	}
+	if b.StreamLanguages == nil {
+		b.StreamLanguages = []string{}
 	}
 	if b.FollowRaids, err = st.FollowRaids(ctx); err != nil {
 		return b, err
@@ -359,15 +369,17 @@ type settingsPut struct {
 		Canary       *bool `json:"canary"`
 		RewardCodes  *bool `json:"reward_codes"`
 	} `json:"notify"`
-	UpdateAuto       *bool `json:"update_auto"`
-	ScanIntervalMin  *int  `json:"scan_interval_min"`
-	Preempt          *bool `json:"preempt"`
-	FollowRaids      *bool `json:"follow_raids"`
-	WatchStreak      *bool `json:"watch_streak"`
-	StreaksOverDrops *bool `json:"streaks_over_drops"`
-	SecondStream     *bool `json:"second_stream"`
-	KickDailyReward  *bool `json:"kick_daily_reward"`
-	ExpShareCatalog  *bool `json:"exp_share_catalog"`
+	UpdateAuto      *bool `json:"update_auto"`
+	ScanIntervalMin *int  `json:"scan_interval_min"`
+	Preempt         *bool `json:"preempt"`
+	// StreamLanguages replaces the list; [] clears it.
+	StreamLanguages  *[]string `json:"stream_languages"`
+	FollowRaids      *bool     `json:"follow_raids"`
+	WatchStreak      *bool     `json:"watch_streak"`
+	StreaksOverDrops *bool     `json:"streaks_over_drops"`
+	SecondStream     *bool     `json:"second_stream"`
+	KickDailyReward  *bool     `json:"kick_daily_reward"`
+	ExpShareCatalog  *bool     `json:"exp_share_catalog"`
 	// ShareCatalogAvailable is accepted so a client can send the GET body
 	// back. Ignored.
 	ShareCatalogAvailable json.RawMessage `json:"share_catalog_available"`
@@ -476,6 +488,7 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		(req.DiscordWebhook == nil || validWebhook(*req.DiscordWebhook)) &&
 		(req.TelegramBotToken == nil || validOptional(telegramTokenRe, *req.TelegramBotToken)) &&
 		(req.TelegramChatID == nil || validOptional(telegramChatRe, *req.TelegramChatID)) &&
+		(req.StreamLanguages == nil || platform.ValidStreamLanguages(*req.StreamLanguages)) &&
 		(req.ScanIntervalMin == nil || slices.Contains(store.ScanIntervals, *req.ScanIntervalMin)) &&
 		(req.ProxyURL == nil || validProxy(*req.ProxyURL)) &&
 		(req.KickWatchMode == nil || oneOf(*req.KickWatchMode, store.KickWatchModeBrowser, store.KickWatchModeWS, store.KickWatchModeAuto)) &&
@@ -682,6 +695,11 @@ func (s *server) applyEngineSettings(ctx context.Context, req settingsPut) error
 	}
 	if req.Preempt != nil {
 		if err := st.SetPreempt(ctx, *req.Preempt); err != nil {
+			return err
+		}
+	}
+	if req.StreamLanguages != nil {
+		if err := st.SetStreamLanguages(ctx, *req.StreamLanguages); err != nil {
 			return err
 		}
 	}

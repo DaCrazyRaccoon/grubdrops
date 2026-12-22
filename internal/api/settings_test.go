@@ -616,3 +616,19 @@ func TestSettings_SecondStream(t *testing.T) {
 	assert.False(t, got.SecondStream)
 	assert.Equal(t, 2, e.live)
 }
+
+func TestSettings_StreamLanguages(t *testing.T) {
+	e := newSettingsEnv(t)
+	_, b := e.do("GET", "/settings", nil)
+	assert.Contains(t, string(b), `"stream_languages":[]`)
+	code, b := e.do("PUT", "/settings", map[string]any{"stream_languages": []string{"fr", "en"}})
+	require.Equal(t, 200, code)
+	assert.Contains(t, string(b), `"stream_languages":["fr","en"]`)
+	for _, bad := range [][]string{{"xx"}, {"fr", "fr"}, {"fr", "en", "de", "es"}} {
+		code, _ = e.do("PUT", "/settings", map[string]any{"stream_languages": bad})
+		assert.Equal(t, 400, code, bad)
+	}
+	code, b = e.do("PUT", "/settings", map[string]any{"stream_languages": []string{}})
+	require.Equal(t, 200, code)
+	assert.Contains(t, string(b), `"stream_languages":[]`)
+}

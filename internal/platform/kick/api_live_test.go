@@ -46,7 +46,7 @@ func TestLiveDiscovery(t *testing.T) {
 	defer cancel()
 
 	// Rust is Kick category id 13.
-	chans, err := newAPI().DiscoverChannelsForCategory(ctx, sess, "13", "rust", "Rust")
+	chans, err := newAPI().DiscoverChannelsForCategory(ctx, sess, "13", "rust", "Rust", "")
 	if err != nil {
 		t.Fatalf("discover channels: %v", err)
 	}

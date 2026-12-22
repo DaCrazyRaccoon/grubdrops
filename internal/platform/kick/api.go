@@ -119,9 +119,13 @@ const discoverLimit = 24
 // by display name against gameName (case/space-insensitive; the campaign may
 // only carry the display name). The caller (probeLive) independently
 // re-verifies every candidate is live and on-category before it's committed,
-// so a sloppy match can't produce a junk pick.
-func (a *api) DiscoverChannelsForCategory(ctx context.Context, sess platform.Session, categoryID, categorySlug, gameName string) ([]platform.Stream, error) {
+// so a sloppy match can't produce a junk pick. language ("fr") keeps one
+// stream language; empty keeps all.
+func (a *api) DiscoverChannelsForCategory(ctx context.Context, sess platform.Session, categoryID, categorySlug, gameName, language string) ([]platform.Stream, error) {
 	u := fmt.Sprintf("%s/api/v1/livestreams?limit=%d&sort=viewer_count_desc&category_id=%s", dropsBase, discoverLimit, url.QueryEscape(categoryID))
+	if language != "" {
+		u += "&language=" + url.QueryEscape(language)
+	}
 	body, status, err := a.d.do(ctx, sess, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err

@@ -31,7 +31,8 @@ const (
 	preemptCooldown = 3 * time.Hour
 	// liveCheckEvery is the stream-liveness re-probe cadence.
 	liveCheckEvery = 5 * time.Minute
-	// maxProbe caps AvailableDropIDs calls per pick.
+	// maxProbe caps AvailableDropIDs calls per pick, for preferred channels
+	// and for the rest.
 	maxProbe = 5
 )
 
@@ -56,7 +57,7 @@ func (r *Runner) start(ctx context.Context) error {
 	}
 	camp := target.Campaign
 
-	streams, err := r.cfg.Backend.ListEligibleChannels(ctx, r.cfg.Session, camp)
+	streams, err := r.eligible(ctx, camp)
 	if err != nil {
 		return fmt.Errorf("list channels: %w", err)
 	}
@@ -117,9 +118,8 @@ func (r *Runner) start(ctx context.Context) error {
 	}
 	r.mu.Unlock()
 
-	sort.SliceStable(streams, func(i, j int) bool {
-		return streams[i].ViewerCount > streams[j].ViewerCount
-	})
+	langs := r.streamLanguages()
+	sortByPreference(streams, langs)
 	// Points watch channels the campaign counts on go first, in list
 	// order, so one watch earns the drop and that channel's points.
 	streams = preferForce(streams, r.forceChannels())
@@ -127,15 +127,18 @@ func (r *Runner) start(ctx context.Context) error {
 	s := streams[0]
 	// A repeat day is not an advertised drop, so the probe cannot tell channels apart.
 	if checker, ok := r.cfg.Backend.(platform.AvailableDropsChecker); ok && target.Benefit.Repeat == nil {
-		probed := 0
+		// Preferred channels have their own cap, so ones without the drop
+		// never use up the busiest channels' probes.
+		probed := map[bool]int{}
 		for _, cand := range streams {
 			if cand.ChannelID == "" {
 				continue
 			}
-			if probed >= maxProbe {
-				break
+			pref := preferred(cand, langs)
+			if probed[pref] >= maxProbe {
+				continue
 			}
-			probed++
+			probed[pref]++
 			drops, err := checker.AvailableDropIDs(ctx, r.cfg.Session, cand.ChannelID)
 			if err != nil {
 				slog.Debug("runner AvailableDropIDs failed; falling back",
@@ -228,7 +231,7 @@ func (r *Runner) tick(ctx context.Context) error {
 					break
 				}
 			}
-			if !live {
+			if !live && !r.stillLive(ctx, target.Campaign, stream) {
 				slog.Info("runner channel went offline; swapping", "kind", "state",
 					"account", r.cfg.AccountID, "channel", handle.Channel, "alternatives", len(streams))
 				r.stopWatch(ctx)

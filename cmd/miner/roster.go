@@ -464,20 +464,21 @@ func (ro *roster) runnerConfig(ctx context.Context, a gen.Account, b platform.Ba
 	return runner.Config{
 		AccountID: a.ID, AccountLabel: store.AccountName(a), Platform: a.Platform,
 		Backend: b, Session: sess,
-		Games:        games,
-		Notifier:     ro.notifier,
-		Claims:       &claimLog{ro: ro},
-		Skips:        ro.skips,
-		LinkNotices:  ro.linkNotices,
-		Order:        order,
-		Priority:     ro.priorityMode,
-		Lang:         ro.uiLanguage,
-		ScanEvery:    ro.scanEvery,
-		Preempt:      ro.preempt,
-		FollowRaids:  ro.followRaids,
-		WatchStreak:  ro.watchStreak,
-		SecondStream: ro.secondStream,
-		SleepUntil:   ro.sleepUntilFor(a),
+		Games:           games,
+		Notifier:        ro.notifier,
+		Claims:          &claimLog{ro: ro},
+		Skips:           ro.skips,
+		LinkNotices:     ro.linkNotices,
+		Order:           order,
+		Priority:        ro.priorityMode,
+		Lang:            ro.uiLanguage,
+		ScanEvery:       ro.scanEvery,
+		Preempt:         ro.preempt,
+		StreamLanguages: ro.streamLanguages,
+		FollowRaids:     ro.followRaids,
+		WatchStreak:     ro.watchStreak,
+		SecondStream:    ro.secondStream,
+		SleepUntil:      ro.sleepUntilFor(a),
 		// Kick only: the runner skips a backend without the claim.
 		KickDailyReward: ro.kickDailyReward,
 		OnScan: func(ctx context.Context, s runner.Scan) {
@@ -835,6 +836,8 @@ type runSettings struct {
 	priority plan.Priority
 	scan     time.Duration
 	preempt  bool
+	// languages are the preferred stream languages.
+	languages []string
 	// raids is the follow raids setting.
 	raids bool
 	// streak is the watch streak setting.
@@ -901,12 +904,13 @@ func (ro *roster) readRunSettings() (c runSettings, ok bool) {
 		second, e10 := ro.settings.SecondStream(ctx)
 		seed, e11 := ro.settings.SleepSeed(ctx)
 		overDrops, e12 := ro.settings.StreaksOverDrops(ctx)
-		if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12); err != nil {
+		languages, e13 := ro.settings.StreamLanguages(ctx)
+		if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13); err != nil {
 			// Not cached: the next read tries again.
 			ro.log().Warn("read runner settings failed", "kind", "error", "err", err)
 			return c, false
 		}
-		c = runSettings{lang: lang, priority: plan.Priority(p), scan: time.Duration(n) * time.Minute, preempt: on, raids: raids, streak: streak, overDrops: overDrops, second: second, share: share, daily: daily}
+		c = runSettings{lang: lang, priority: plan.Priority(p), scan: time.Duration(n) * time.Minute, preempt: on, languages: languages, raids: raids, streak: streak, overDrops: overDrops, second: second, share: share, daily: daily}
 		start, ok1 := timeutil.ParseClock(sw.Start)
 		end, ok2 := timeutil.ParseClock(sw.End)
 		c.sleep = sw.Enabled && ok1 && ok2 && start != end
@@ -937,6 +941,9 @@ func (ro *roster) scanEvery() time.Duration { return ro.runSettings().scan }
 
 // preempt is the switch-to-higher-rank setting.
 func (ro *roster) preempt() bool { return ro.runSettings().preempt }
+
+// streamLanguages is the preferred stream languages setting.
+func (ro *roster) streamLanguages() []string { return ro.runSettings().languages }
 
 // followRaids is the follow raids setting. A failed read gives off.
 func (ro *roster) followRaids() bool { return ro.runSettings().raids }

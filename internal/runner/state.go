@@ -133,6 +133,9 @@ type Config struct {
 	// Points watch channel (extra.go). Read live; nil = off.
 	// SettingsChanged applies a change to the running watch.
 	SecondStream func() bool
+	// StreamLanguages are the preferred stream languages for a drop watch,
+	// first choice first. Read at each pick; nil or empty = most viewers.
+	StreamLanguages func() []string
 	// KickDailyReward turns the daily reward claim (daily_reward.go) on when
 	// the backend is a platform.DailyRewardClaimer. Read at each check; nil =
 	// off.
