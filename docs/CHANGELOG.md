@@ -4,6 +4,8 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+## [2.5.8] — 2026-12-22
+
 ### Added
 
 - **Streaks over drops in Settings → Engine (#124).** A global switch under Watch streaks, shown while Watch streaks is on, turns Streaks over drops on for every account. Each account's own setting (under Channel points) is now Default, On or Off: Default follows Engine, On and Off override it. Accounts that had it on stay on; the rest move to Default, and Engine starts off, so nothing changes until you turn it on. Migration 0038 makes `streaks_over_drops` default, on or off. `GET /api/accounts` sends it as that string and `PUT /api/accounts/{id}/streaks-over-drops` takes `{streaks_over_drops: "default" | "on" | "off"}`; `GET/PUT /api/settings` gain `streaks_over_drops`.
