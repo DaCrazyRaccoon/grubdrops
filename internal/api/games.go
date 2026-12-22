@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -496,11 +498,10 @@ func (s *server) handleGamesSearch(w http.ResponseWriter, r *http.Request) {
 	for i, c := range chosen {
 		prio[c.ID] = i + 1
 	}
+	have := make(map[string]bool, len(all))
 	for _, g := range all {
-		if len(out) == maxGameSearch {
-			break
-		}
-		if !strings.Contains(strings.ToLower(g.Name), q) {
+		have[g.Slug] = true
+		if len(out) == maxGameSearch || !strings.Contains(strings.ToLower(g.Name), q) {
 			continue
 		}
 		hit := gameHitJSON{ID: g.ID, Name: g.Name, BoxArtURL: boxArtURL(g.Name, g.TwitchGameID)}
@@ -509,5 +510,34 @@ func (s *server) handleGamesSearch(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, hit)
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, s.discoverHits(out, q, have))
+}
+
+// discoverHits appends to out, up to maxGameSearch, the games in the cached
+// Discover catalog whose name contains q and whose slug is not in have.
+// They carry no id: adding one inserts its games row. The search never
+// fetches the catalog, so typing does not wait on the platforms.
+func (s *server) discoverHits(out []gameHitJSON, q string, have map[string]bool) []gameHitJSON {
+	if len(out) == maxGameSearch || s.d.Discover == nil {
+		return out
+	}
+	snap, ok := s.d.Discover.Cached()
+	if !ok {
+		return out
+	}
+	twitchArt := twitchArtBySlug(snap)
+	for _, p := range slices.Sorted(maps.Keys(snap.Results)) {
+		for _, c := range snap.Results[p].Campaigns {
+			slug := gameslug.Slug(c.Game)
+			if slug == "" || have[slug] || !strings.Contains(strings.ToLower(c.Game), q) {
+				continue
+			}
+			have[slug] = true
+			out = append(out, gameHitJSON{Name: c.Game, BoxArtURL: campaignBoxArt(c, twitchArt)})
+			if len(out) == maxGameSearch {
+				return out
+			}
+		}
+	}
+	return out
 }

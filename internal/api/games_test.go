@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/grubdrops/grubdrops/internal/collect"
+	"github.com/grubdrops/grubdrops/internal/discover"
 	"github.com/grubdrops/grubdrops/internal/gameslug"
 	"github.com/grubdrops/grubdrops/internal/plan"
 	"github.com/grubdrops/grubdrops/internal/platform"
@@ -448,6 +449,53 @@ func TestGames_Search(t *testing.T) {
 	_, b = g.do("GET", "/api/games/search?q=zed", "", nil)
 	require.NoError(t, json.Unmarshal(b, &hits))
 	assert.Len(t, hits, 10)
+}
+
+// Games in the cached Discover catalog show up after the stored ones, once
+// each and without an id, and the search never fetches the catalog itself.
+func TestGames_SearchDiscover(t *testing.T) {
+	g := newGamesEnv(t)
+	g.seed("Fallout 4", "Rust")
+	fetches := 0
+	camp := func(plat, game, gameID string) platform.Campaign {
+		return platform.Campaign{ID: plat + game, Platform: plat, Game: game, GameID: gameID, Status: "active"}
+	}
+	g.s.d.Discover = discover.New(
+		discover.Source{Platform: "twitch", Timeout: time.Second, Fetch: func(context.Context) ([]platform.Campaign, error) {
+			fetches++
+			return []platform.Campaign{camp("twitch", "Fallout 76", "1"), camp("twitch", "Fallout 76", "1"), camp("twitch", "Rust", "263490")}, nil
+		}},
+		discover.Source{Platform: "kick", Timeout: time.Second, Fetch: fixed([]platform.Campaign{camp("kick", "Fallout Shelter", "")}, nil)},
+	)
+	search := func(q string) []gameHitJSON {
+		t.Helper()
+		resp, b := g.do("GET", "/api/games/search?q="+q, "", nil)
+		require.Equal(t, 200, resp.StatusCode)
+		var hits []gameHitJSON
+		require.NoError(t, json.Unmarshal(b, &hits))
+		return hits
+	}
+	names := func(hits []gameHitJSON) []string {
+		out := []string{}
+		for _, h := range hits {
+			out = append(out, h.Name)
+		}
+		return out
+	}
+
+	assert.Equal(t, []string{"Fallout 4"}, names(search("fallout")), "cold cache")
+	assert.Zero(t, fetches)
+
+	g.s.d.Discover.Get(context.Background(), false)
+	hits := search("FALLOUT")
+	assert.Equal(t, []string{"Fallout 4", "Fallout Shelter", "Fallout 76"}, names(hits))
+	assert.NotEmpty(t, hits[0].ID)
+	assert.Empty(t, hits[1].ID)
+	assert.Empty(t, hits[2].ID)
+	assert.Equal(t, "https://static-cdn.jtvnw.net/ttv-boxart/1_IGDB-144x192.jpg", hits[2].BoxArtURL)
+
+	assert.Equal(t, []string{"Rust"}, names(search("rust")), "stored game not repeated")
+	assert.Equal(t, 1, fetches)
 }
 
 func TestGames_NeedsLink(t *testing.T) {

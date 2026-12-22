@@ -236,7 +236,7 @@
 					</label>
 					{#if sugg.length > 0}
 						<ul class="sugg">
-							{#each sugg as s (s.kind === 'hit' ? `h:${s.hit.id}` : 'add')}
+							{#each sugg as s (s.kind === 'hit' ? `h:${s.hit.id || `n:${s.hit.name}`}` : 'add')}
 								<li>
 									{#if s.kind === 'hit'}
 										<span class="art" aria-hidden="true">{Array.from(s.hit.name)[0]?.toUpperCase() ?? '?'}</span>

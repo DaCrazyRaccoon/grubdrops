@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/grubdrops/grubdrops/internal/platform"
@@ -58,8 +59,8 @@ type Service struct {
 	MinRefresh time.Duration
 	Now        func() time.Time
 
-	mu   sync.Mutex
-	snap *Snapshot
+	mu   sync.Mutex // held across a fetch, so callers share it
+	snap atomic.Pointer[Snapshot]
 }
 
 // New builds a Service with the default TTLs.
@@ -83,27 +84,36 @@ func (s *Service) now() time.Time {
 func (s *Service) Get(ctx context.Context, refresh bool) Snapshot {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.snap != nil {
-		age := s.now().Sub(s.snap.FetchedAt)
-		stale := age >= s.TTL || (failed(*s.snap) && age >= s.ErrTTL)
+	if cur := s.snap.Load(); cur != nil {
+		age := s.now().Sub(cur.FetchedAt)
+		stale := age >= s.TTL || (failed(*cur) && age >= s.ErrTTL)
 		if !stale && (!refresh || age < s.MinRefresh) {
-			return *s.snap
+			return *cur
 		}
 	}
 	snap := s.fetch(context.WithoutCancel(ctx))
-	s.snap = &snap
+	s.snap.Store(&snap)
 	return snap
+}
+
+// Cached returns the last snapshot, stale or not, without fetching or
+// waiting on a fetch in flight; false before the first fetch.
+func (s *Service) Cached() (Snapshot, bool) {
+	cur := s.snap.Load()
+	if cur == nil {
+		return Snapshot{}, false
+	}
+	return *cur, true
 }
 
 // NextRefresh is when a refresh will next bypass the cache. Zero before the
 // first fetch.
 func (s *Service) NextRefresh() time.Time {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.snap == nil {
+	cur := s.snap.Load()
+	if cur == nil {
 		return time.Time{}
 	}
-	return s.snap.FetchedAt.Add(s.MinRefresh)
+	return cur.FetchedAt.Add(s.MinRefresh)
 }
 
 // Campaigns returns one platform's campaigns from the cached snapshot,

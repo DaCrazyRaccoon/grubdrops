@@ -8,6 +8,10 @@ All notable changes to GrubDrops.
 
 - **Streaks over drops in Settings → Engine (#124).** A global switch under Watch streaks, shown while Watch streaks is on, turns Streaks over drops on for every account. Each account's own setting (under Channel points) is now Default, On or Off: Default follows Engine, On and Off override it. Accounts that had it on stay on; the rest move to Default, and Engine starts off, so nothing changes until you turn it on. Migration 0038 makes `streaks_over_drops` default, on or off. `GET /api/accounts` sends it as that string and `PUT /api/accounts/{id}/streaks-over-drops` takes `{streaks_over_drops: "default" | "on" | "off"}`; `GET/PUT /api/settings` gain `streaks_over_drops`.
 
+### Fixed
+
+- **Game search finds Discover games (#127).** Typing a game in Games, Lists or Extra games now also suggests games with a campaign on Discover, like Fallout 76, not only games already on a list. Picking one adds it as usual. The search uses the catalog Discover last loaded and never waits on Twitch or Kick.
+
 ## [2.5.7] — 2026-12-20
 
 ### Fixed
