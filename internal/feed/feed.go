@@ -1,6 +1,6 @@
 // Package feed records notifier events into the in-app notification feed
 // behind the top bar bell. The feed is its own target: it records every event
-// worth showing whatever Discord and Telegram are set to.
+// worth showing whatever the outside services are set to.
 package feed
 
 import (
@@ -183,7 +183,7 @@ func (t *Tee) Notify(ctx context.Context, event notify.Event, fields map[string]
 	return t.Inner.Notify(ctx, event, notify.Strip(fields))
 }
 
-// Enabled is Inner's answer: whether Discord or Telegram would get event.
+// Enabled is Inner's answer: whether any outside service would get event.
 // The feed records every kept event either way, so it never turns a send on.
 func (t *Tee) Enabled(ctx context.Context, event notify.Event) bool {
 	return notify.Enabled(ctx, t.Inner, event)

@@ -40,6 +40,28 @@ To keep the key outside `./data`, set `GRUB_MASTER_KEY` to the output of
 `docker run --rm ghcr.io/grubdrops/grubdrops:latest keygen`. The variable wins
 over the file.
 
+## JSON webhook
+
+Settings, Notifications, JSON webhook posts each event to your URL as JSON:
+
+```json
+{
+  "event": "claim",
+  "alert": false,
+  "title": "Tempered AK47",
+  "message": "Rust · Twitch\nAccount: main\nClaimed 120/120 min",
+  "time": "2026-12-22T18:04:05Z",
+  "data": { "platform": "twitch", "game": "Rust", "drop": "Tempered AK47", "cur_min": 120, "req_min": 120 }
+}
+```
+
+- `event` is `claim`, `progress`, `auth`, `error`, `canary`, `summary`, `reward_code` or `test`.
+- `alert` is true for a problem to act on.
+- `data` holds the event's own fields, so they differ per event. A `reward_code` event carries the code itself.
+
+Any 2xx answer counts as delivered. Redirects are not followed and failed posts
+are not retried.
+
 ## Single sign-on (OIDC)
 
 SSO turns on when the first four variables are set. Password login still works

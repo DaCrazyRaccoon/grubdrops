@@ -41,6 +41,28 @@ junto con la base de datos. Para tener la clave fuera de `./data`, pon en
 `docker run --rm ghcr.io/grubdrops/grubdrops:latest keygen`. La variable tiene
 prioridad sobre el archivo.
 
+## Webhook JSON
+
+Ajustes, Notificaciones, Webhook JSON envía cada evento a tu URL como JSON:
+
+```json
+{
+  "event": "claim",
+  "alert": false,
+  "title": "Tempered AK47",
+  "message": "Rust · Twitch\nAccount: main\nClaimed 120/120 min",
+  "time": "2026-12-22T18:04:05Z",
+  "data": { "platform": "twitch", "game": "Rust", "drop": "Tempered AK47", "cur_min": 120, "req_min": 120 }
+}
+```
+
+- `event` es `claim`, `progress`, `auth`, `error`, `canary`, `summary`, `reward_code` o `test`.
+- `alert` es true cuando hay un problema que resolver.
+- `data` contiene los campos propios del evento, así que cambian según el evento. Un evento `reward_code` incluye el código.
+
+Cualquier respuesta 2xx cuenta como entregada. No se siguen las redirecciones ni
+se reintentan los envíos fallidos.
+
 ## Inicio de sesión único (OIDC)
 
 SSO se activa cuando defines las cuatro primeras variables. El inicio de sesión

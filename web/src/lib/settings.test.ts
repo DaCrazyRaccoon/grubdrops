@@ -7,6 +7,9 @@ import {
 	isChannel,
 	isClock,
 	isDiscordWebhook,
+	isHTTPURL,
+	isNtfyToken,
+	isNtfyURL,
 	isMentionID,
 	isProxyURL,
 	minutesLabel,
@@ -75,6 +78,22 @@ describe('mention IDs', () => {
 		expect(isMentionID('@grub_user')).toBe(false);
 		expect(isMentionID('-100123')).toBe(false);
 		expect(isMentionID('123456789012345678901')).toBe(false);
+	});
+});
+
+describe('ntfy and webhook URLs', () => {
+	it('accepts a server root and one topic', () => {
+		for (const v of ['https://ntfy.sh/my-topic', 'http://ntfy.lan:8080/Drops_1', 'https://ntfy.sh/my-topic/']) expect(isNtfyURL(v)).toBe(true);
+		for (const v of ['', 'ntfy.sh/x', 'https://ntfy.sh', 'https://ntfy.sh/a/b', 'https://ntfy.sh/a b', 'https://ntfy.sh/a?auth=x', 'https://u:p@ntfy.sh/a', 'ftp://ntfy.sh/a'])
+			expect(isNtfyURL(v)).toBe(false);
+	});
+	it('accepts any http or https webhook', () => {
+		expect(isHTTPURL('http://homeassistant.local:8123/api/webhook/abc')).toBe(true);
+		for (const v of ['', 'homeassistant.local', 'file:///etc/passwd']) expect(isHTTPURL(v)).toBe(false);
+	});
+	it('checks the token characters', () => {
+		expect(isNtfyToken('tk_aaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).toBe(true);
+		for (const v of ['', 'has space', 'a\nb']) expect(isNtfyToken(v)).toBe(false);
 	});
 });
 

@@ -328,6 +328,13 @@ func run(ctx context.Context) error {
 			bot.MentionUserID, _ = settingsStore.TelegramMentionID(ctx)
 			multi.Targets = append(multi.Targets, notify.Named{Name: notify.TargetTelegram, Notifier: bot})
 		}
+		if u, _ := settingsStore.WebhookURL(ctx); u != "" {
+			multi.Targets = append(multi.Targets, notify.Named{Name: notify.TargetWebhook, Notifier: notify.NewWebhook(u, filter, proxyTransport)})
+		}
+		if u, _ := settingsStore.NtfyURL(ctx); u != "" {
+			token, _ := settingsStore.NtfyToken(ctx)
+			multi.Targets = append(multi.Targets, notify.Named{Name: notify.TargetNtfy, Notifier: notify.NewNtfy(u, token, filter, proxyTransport)})
+		}
 		if len(multi.Targets) == 0 {
 			return &notify.NoopNotifier{Logger: logger}
 		}
@@ -344,8 +351,8 @@ func run(ctx context.Context) error {
 		notifierMu.Unlock()
 	}
 
-	// The bell feed records every event worth showing, whatever Discord and
-	// Telegram are set to; they get each event as before.
+	// The bell feed records every event worth showing, whatever the outside
+	// services are set to; they get each event as before.
 	hub := api.NewHub()
 	feedStore := store.NewNotificationFeed(q)
 	bell := &feed.Feed{Store: feedStore, OnAdd: func(it store.FeedItem) {

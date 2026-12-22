@@ -38,8 +38,9 @@
 		if (!s) return false;
 		const prev = s;
 		errs[key] = false;
-		const { discord_webhook: hook, telegram_bot_token: tok, telegram_chat_id: chat, notify, sleep, ...plain } = patch;
-		if (hook === undefined && tok === undefined && chat === undefined) {
+		const { discord_webhook: hook, telegram_bot_token: tok, telegram_chat_id: chat, webhook_url: wh, ntfy_url: nu, ntfy_token: nt, notify, sleep, ...plain } = patch;
+		// Only the server can turn these into the masked hints shown.
+		if ([hook, tok, chat, wh, nu, nt].every((v) => v === undefined)) {
 			s = { ...s, ...plain, notify: { ...s.notify, ...notify }, sleep: { ...s.sleep, ...sleep } } as Settings;
 			applyPrefs(s);
 		}
