@@ -120,7 +120,7 @@ func (q *Queries) GetGameList(ctx context.Context, id string) (GameList, error) 
 }
 
 const listAccountExtras = `-- name: ListAccountExtras :many
-SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM account_extras e
 JOIN games g ON g.id = e.game_id
 WHERE e.account_id = ?
@@ -133,6 +133,7 @@ type ListAccountExtrasRow struct {
 	Slug         string `json:"slug"`
 	TwitchGameID string `json:"twitch_game_id"`
 	TwitchName   string `json:"twitch_name"`
+	KickImageUrl string `json:"kick_image_url"`
 }
 
 func (q *Queries) ListAccountExtras(ctx context.Context, accountID string) ([]ListAccountExtrasRow, error) {
@@ -150,6 +151,7 @@ func (q *Queries) ListAccountExtras(ctx context.Context, accountID string) ([]Li
 			&i.Slug,
 			&i.TwitchGameID,
 			&i.TwitchName,
+			&i.KickImageUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -251,7 +253,7 @@ func (q *Queries) ListAllAccountSkips(ctx context.Context) ([]AccountSkip, error
 }
 
 const listAllGameListGames = `-- name: ListAllGameListGames :many
-SELECT lg.list_id, g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT lg.list_id, g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM game_list_games lg
 JOIN games g ON g.id = lg.game_id
 ORDER BY lg.list_id, lg.rank
@@ -264,6 +266,7 @@ type ListAllGameListGamesRow struct {
 	Slug         string `json:"slug"`
 	TwitchGameID string `json:"twitch_game_id"`
 	TwitchName   string `json:"twitch_name"`
+	KickImageUrl string `json:"kick_image_url"`
 }
 
 func (q *Queries) ListAllGameListGames(ctx context.Context) ([]ListAllGameListGamesRow, error) {
@@ -282,6 +285,7 @@ func (q *Queries) ListAllGameListGames(ctx context.Context) ([]ListAllGameListGa
 			&i.Slug,
 			&i.TwitchGameID,
 			&i.TwitchName,
+			&i.KickImageUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -324,7 +328,7 @@ func (q *Queries) ListGameListAccounts(ctx context.Context, listID sql.NullStrin
 }
 
 const listGameListGames = `-- name: ListGameListGames :many
-SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM game_list_games lg
 JOIN games g ON g.id = lg.game_id
 WHERE lg.list_id = ?
@@ -337,6 +341,7 @@ type ListGameListGamesRow struct {
 	Slug         string `json:"slug"`
 	TwitchGameID string `json:"twitch_game_id"`
 	TwitchName   string `json:"twitch_name"`
+	KickImageUrl string `json:"kick_image_url"`
 }
 
 func (q *Queries) ListGameListGames(ctx context.Context, listID string) ([]ListGameListGamesRow, error) {
@@ -354,6 +359,7 @@ func (q *Queries) ListGameListGames(ctx context.Context, listID string) ([]ListG
 			&i.Slug,
 			&i.TwitchGameID,
 			&i.TwitchName,
+			&i.KickImageUrl,
 		); err != nil {
 			return nil, err
 		}

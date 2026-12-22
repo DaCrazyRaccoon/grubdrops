@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/grubdrops/grubdrops/internal/gameslug"
 	"github.com/grubdrops/grubdrops/internal/plan"
 	"github.com/grubdrops/grubdrops/internal/platform"
 	"github.com/grubdrops/grubdrops/internal/runner"
@@ -37,6 +38,10 @@ type Collector struct {
 	// for chosen games no Twitch campaign has named yet. nil = no lookup. Set
 	// it before the first scan.
 	LookupTwitchGameID func(ctx context.Context, name string) (id, twitchName string, ok bool, err error)
+	// LookupKickArt finds a Kick category's cover image by slug, for games
+	// with no Twitch id that no Kick campaign has named yet. nil = no
+	// lookup. Set it before the first scan.
+	LookupKickArt func(ctx context.Context, slug string) (url string, ok bool, err error)
 	// OnGamesChanged is called after a lookup saves a Twitch name that
 	// matches campaigns the stored name and slug did not, so runners can
 	// rebuild with it. nil = no-op. Set it before the first scan.
@@ -46,12 +51,12 @@ type Collector struct {
 	last map[string]map[string]store.DropState // account -> benefit -> state
 
 	idMu    sync.Mutex
-	idTried map[string]time.Time // game row id -> last lookup, while one is due or running
+	idTried map[string]time.Time // lookup kind + ":" + game row id -> last lookup, while one is due or running
 	lookups sync.WaitGroup
 }
 
-// twitchIDRetry spaces lookups of a game Twitch did not know, such as a
-// Kick-only category.
+// twitchIDRetry spaces lookups of a game the platform did not know, such
+// as a Kick-only category on Twitch.
 const twitchIDRetry = 6 * time.Hour
 
 // twitchIDTimeout bounds one batch of Twitch game id lookups.
@@ -95,6 +100,7 @@ func (c *Collector) OnScan(ctx context.Context, s runner.Scan) {
 	}
 	now := c.now()
 	c.storeTwitchGameIDs(ctx, s)
+	c.storeKickArt(ctx, s)
 	for _, e := range Found(s, now) {
 		if err := c.Claims.Record(ctx, e); err != nil {
 			c.logErr("collect: record found claim failed", s.AccountID, err)
@@ -181,6 +187,31 @@ func (c *Collector) storeTwitchGameIDs(ctx context.Context, s runner.Scan) {
 	c.lookUpTwitchGameIDs(missing)
 }
 
+// dueLookups returns the games not looked up under kind within
+// twitchIDRetry, and marks them tried now.
+func (c *Collector) dueLookups(kind string, games []store.ChosenGame) []store.ChosenGame {
+	now := c.now()
+	var due []store.ChosenGame
+	c.idMu.Lock()
+	defer c.idMu.Unlock()
+	for _, g := range games {
+		k := kind + ":" + g.ID
+		if t, ok := c.idTried[k]; ok && now.Sub(t) < twitchIDRetry {
+			continue
+		}
+		c.idTried[k] = now
+		due = append(due, g)
+	}
+	return due
+}
+
+// retryLookup makes the next scan look g up under kind again.
+func (c *Collector) retryLookup(kind string, g store.ChosenGame) {
+	c.idMu.Lock()
+	delete(c.idTried, kind+":"+g.ID)
+	c.idMu.Unlock()
+}
+
 // lookUpTwitchGameIDs asks Twitch, in the background, for the ids and names
 // of games that are due a lookup. A found id and name are saved; a miss waits
 // twitchIDRetry; an error retries on the next scan.
@@ -188,17 +219,7 @@ func (c *Collector) lookUpTwitchGameIDs(games []store.ChosenGame) {
 	if c.LookupTwitchGameID == nil || len(games) == 0 {
 		return
 	}
-	now := c.now()
-	var due []store.ChosenGame
-	c.idMu.Lock()
-	for _, g := range games {
-		if t, ok := c.idTried[g.ID]; ok && now.Sub(t) < twitchIDRetry {
-			continue
-		}
-		c.idTried[g.ID] = now
-		due = append(due, g)
-	}
-	c.idMu.Unlock()
+	due := c.dueLookups("twitch", games)
 	if len(due) == 0 {
 		return
 	}
@@ -212,9 +233,7 @@ func (c *Collector) lookUpTwitchGameIDs(games []store.ChosenGame) {
 			id, name, ok, err := c.LookupTwitchGameID(ctx, g.Name)
 			if err != nil {
 				slog.Debug("collect: twitch game id lookup failed", "game", g.Name, "err", err)
-				c.idMu.Lock()
-				delete(c.idTried, g.ID)
-				c.idMu.Unlock()
+				c.retryLookup("twitch", g)
 				continue
 			}
 			if !ok {
@@ -237,6 +256,82 @@ func (c *Collector) lookUpTwitchGameIDs(games []store.ChosenGame) {
 		}
 		if changed && c.OnGamesChanged != nil {
 			c.OnGamesChanged()
+		}
+	}()
+}
+
+// storeKickArt saves each Kick campaign's category image onto the matching
+// game in use, so the game keeps its art once the campaign ends, then looks
+// up the image of games in use that have neither a Twitch id nor one.
+func (c *Collector) storeKickArt(ctx context.Context, s runner.Scan) {
+	if s.Platform != "kick" || c.Chosen == nil {
+		return
+	}
+	inUse, err := c.Chosen.InUse(ctx)
+	if err != nil {
+		c.logErr("collect: list games in use failed", s.AccountID, err)
+		return
+	}
+	games := make([]plan.Game, len(inUse))
+	for i, g := range inUse {
+		games[i] = plan.Game{Name: g.Name, Slug: g.Slug, TwitchName: g.TwitchName}
+	}
+	named := map[int]bool{}
+	for _, camp := range s.Campaigns {
+		if camp.Platform != "kick" || camp.BoxArtURL == "" {
+			continue
+		}
+		i, ok := plan.Match(games, camp.Game)
+		if !ok {
+			continue
+		}
+		named[i] = true
+		if err := c.Chosen.Q.SetGameKickImage(ctx, gen.SetGameKickImageParams{KickImageUrl: camp.BoxArtURL, ID: inUse[i].ID}); err != nil {
+			c.logErr("collect: store kick image failed", s.AccountID, err)
+		}
+	}
+	var missing []store.ChosenGame
+	for i, g := range inUse {
+		if g.TwitchGameID == "" && g.KickImageURL == "" && !named[i] {
+			missing = append(missing, g)
+		}
+	}
+	c.lookUpKickArt(missing)
+}
+
+// lookUpKickArt asks Kick, in the background, for the category image of
+// games that are due a lookup, by the slug of their name. A found image is
+// saved; a miss waits twitchIDRetry; an error retries on the next scan.
+func (c *Collector) lookUpKickArt(games []store.ChosenGame) {
+	if c.LookupKickArt == nil || len(games) == 0 {
+		return
+	}
+	due := c.dueLookups("kick", games)
+	if len(due) == 0 {
+		return
+	}
+	c.lookups.Add(1)
+	go func() {
+		defer c.lookups.Done()
+		ctx, cancel := context.WithTimeout(context.Background(), twitchIDTimeout)
+		defer cancel()
+		for _, g := range due {
+			slug := gameslug.Slug(g.Name)
+			if slug == "" {
+				continue
+			}
+			u, ok, err := c.LookupKickArt(ctx, slug)
+			if err != nil {
+				slog.Debug("collect: kick category art lookup failed", "game", g.Name, "err", err)
+				c.retryLookup("kick", g)
+				continue
+			}
+			if !ok {
+				continue
+			}
+			if err := c.Chosen.Q.SetGameKickImage(ctx, gen.SetGameKickImageParams{KickImageUrl: u, ID: g.ID}); err != nil {
+				c.logErr("collect: store kick image failed", "", err)
+			}
 		}
 	}()
 }

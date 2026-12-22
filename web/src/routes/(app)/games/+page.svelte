@@ -21,7 +21,6 @@
 	import type { Settings } from '$lib/api/types';
 	import { scanStamp } from '$lib/scan';
 	import { reorder } from '$lib/drag';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import AccountLists from './AccountLists.svelte';
 	import CampaignDrawer, { type CampaignTarget } from '$lib/components/CampaignDrawer.svelte';
 
@@ -347,7 +346,7 @@
 			</div>
 			<label class="toggle">
 				<input type="checkbox" checked={liveOnly} onchange={(e) => setLiveOnly(e.currentTarget.checked)} />
-				<span>{t('games.live_only')}<NewPill since="2.5" /></span>
+				<span>{t('games.live_only')}</span>
 			</label>
 			{#if scanFailed}<small class="bad" role="alert">{t('games.scan_failed')}</small>{/if}
 			<button type="button" class="btn" disabled={scanning} onclick={scanNow}>

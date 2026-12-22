@@ -33,7 +33,6 @@
 	import ArmButton from './ArmButton.svelte';
 	import BoxArt from './BoxArt.svelte';
 	import Icon from './Icon.svelte';
-	import NewPill from './NewPill.svelte';
 	import PlatformMark from './PlatformMark.svelte';
 	import SidePanel from './SidePanel.svelte';
 
@@ -221,7 +220,7 @@
 							>
 							{#if (d.days ?? 0) > 1}
 								<span class="req"
-									>{t('campaign.repeat_day', { n: d.day ?? 0, total: d.days ?? 0 })}{#if d.day === 1}<NewPill since="2.4" />{/if}</span
+									>{t('campaign.repeat_day', { n: d.day ?? 0, total: d.days ?? 0 })}</span
 								>
 							{/if}
 							<!-- Claim-log rebuilds carry no minutes. -->

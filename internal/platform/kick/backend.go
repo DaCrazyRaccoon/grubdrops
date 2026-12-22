@@ -591,15 +591,28 @@ func (b *Backend) ListEligibleChannels(ctx context.Context, s platform.Session, 
 // LookupCategory satisfies platform.CategoryLooker. A 404 means no such
 // category.
 func (b *Backend) LookupCategory(ctx context.Context, s platform.Session, slug string) (string, bool, error) {
-	name, _, err := b.api.Subcategory(ctx, s, slug)
-	if err != nil {
-		var se *statusError
-		if errors.As(err, &se) && se.status == http.StatusNotFound {
-			return "", false, nil
-		}
-		return "", false, err
+	sc, err := b.subcategory(ctx, s, slug)
+	return sc.Name, sc.Name != "", err
+}
+
+// LookupCategoryArt satisfies platform.CategoryArtLooker. A 404 means no
+// such category.
+func (b *Backend) LookupCategoryArt(ctx context.Context, s platform.Session, slug string) (string, bool, error) {
+	sc, err := b.subcategory(ctx, s, slug)
+	return sc.Image, sc.Image != "", err
+}
+
+// subcategory is api.Subcategory with a 404 as the zero value and no error.
+func (b *Backend) subcategory(ctx context.Context, s platform.Session, slug string) (subcategory, error) {
+	sc, err := b.api.Subcategory(ctx, s, slug)
+	var se *statusError
+	if errors.As(err, &se) && se.status == http.StatusNotFound {
+		return subcategory{}, nil
 	}
-	return name, name != "", nil
+	if err != nil {
+		return subcategory{}, err
+	}
+	return sc, nil
 }
 
 // LookupChannel satisfies platform.ChannelLooker. A 404 means no such channel,
@@ -682,12 +695,12 @@ func (b *Backend) discoverCategoryChannels(ctx context.Context, s platform.Sessi
 	}
 	if id == "" {
 		// The directory is keyed by numeric id; resolve it from the slug once.
-		_, got, err := b.api.Subcategory(ctx, s, slug)
-		if err != nil || got == "" {
+		sc, err := b.api.Subcategory(ctx, s, slug)
+		if err != nil || sc.ID == "" {
 			slog.Debug("kick category id lookup failed", "game", c.Game, "slug", slug, "err", err)
 			return nil
 		}
-		id = got
+		id = sc.ID
 		b.mu.Lock()
 		b.categoryIDs[c.Game] = id
 		b.mu.Unlock()

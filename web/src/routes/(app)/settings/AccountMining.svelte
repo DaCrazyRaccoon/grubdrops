@@ -2,7 +2,6 @@
 	import type { Account, Runner } from '$lib/api/types';
 	import { fieldKey, mineBlock, nextDrop } from '$lib/account-panel';
 	import { t, tn } from '$lib/i18n/index.svelte';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import AccountGames from '../games/AccountGames.svelte';
 	import ListSelect from '../games/ListSelect.svelte';
 	import type { AccountActions } from './account-actions.svelte';
@@ -56,7 +55,7 @@
 	</div>
 	<div class="opt">
 		<div class="lbl">
-			<b id="gl-{a.id}">{t('accounts.game_list')}<NewPill since="2.5" /><SaveMark mark={act.marks[fieldKey(a.id, 'list')]} /></b>
+			<b id="gl-{a.id}">{t('accounts.game_list')}<SaveMark mark={act.marks[fieldKey(a.id, 'list')]} /></b>
 			<small
 				>{tn('games.count_games', a.game_count)}{#if a.skip_count > 0}{' '}· {t('games.skips', { n: a.skip_count })}{/if}{#if a.extra_count > 0}{' '}· {t('games.extras', { n: a.extra_count })}{/if} ·
 				<button type="button" class="lnk" aria-label={t('accounts.games_title', { name: a.name })} onclick={edit}>{t('games.edit')}</button></small
@@ -107,7 +106,7 @@
 	{#if watching}
 		<div class="opt">
 			<div class="lbl">
-				<b>{t('accounts.channel')}<NewPill since="2.5" /></b>
+				<b>{t('accounts.channel')}</b>
 				{#if asking}
 					<small>{t('accounts.block_confirm', { channel: watching })}</small>
 				{:else}

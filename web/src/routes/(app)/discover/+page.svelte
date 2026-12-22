@@ -8,7 +8,6 @@
 	import BoxArt from '$lib/components/BoxArt.svelte';
 	import CampaignDrawer, { type CampaignTarget } from '$lib/components/CampaignDrawer.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { refreshLabel } from '$lib/cooldown';
@@ -242,7 +241,7 @@
 				{/each}
 			</div>
 			<div class="fgroup" role="group" aria-label={t('discover.filter_reward')}>
-				<span>{t('discover.filter_reward')}<NewPill since="2.5" /></span>
+				<span>{t('discover.filter_reward')}</span>
 				{#each [['all', 'discover.all'], ['item', 'discover.reward_item'], ['badge', 'discover.reward_badge'], ['emote', 'discover.reward_emote']] as const as [r, key] (r)}
 					<button type="button" class="chip" class:on={reward === r} aria-pressed={reward === r} onclick={() => (reward = r)}>{t(key)}</button>
 				{/each}

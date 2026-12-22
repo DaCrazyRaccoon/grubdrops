@@ -2,7 +2,6 @@
 	import type { Account, StreaksMode } from '$lib/api/types';
 	import { fieldKey, pointsTotal } from '$lib/account-panel';
 	import { pointsSupported } from '$lib/accounts';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import PointsMode from '$lib/components/PointsMode.svelte';
 	import { formatInt } from '$lib/format';
 	import { t } from '$lib/i18n/index.svelte';
@@ -54,7 +53,7 @@
 			<div class="opt">
 				<div class="lbl">
 					<b id="so-{a.id}"
-						>{t('accounts.streaks_over_drops')}<NewPill since="2.5" /><SaveMark mark={act.marks[fieldKey(a.id, 'streaks')]} /></b
+						>{t('accounts.streaks_over_drops')}<SaveMark mark={act.marks[fieldKey(a.id, 'streaks')]} /></b
 					>
 					<small>{t('accounts.streaks_over_drops_sub')}</small>
 				</div>

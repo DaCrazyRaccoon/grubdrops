@@ -14,14 +14,14 @@ UPDATE game_lists SET name = ? WHERE id = ?;
 DELETE FROM game_lists WHERE id = ?;
 
 -- name: ListGameListGames :many
-SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM game_list_games lg
 JOIN games g ON g.id = lg.game_id
 WHERE lg.list_id = ?
 ORDER BY lg.rank;
 
 -- name: ListAllGameListGames :many
-SELECT lg.list_id, g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT lg.list_id, g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM game_list_games lg
 JOIN games g ON g.id = lg.game_id
 ORDER BY lg.list_id, lg.rank;
@@ -51,7 +51,7 @@ INSERT OR IGNORE INTO account_skips (account_id, game_id) VALUES (?, ?);
 DELETE FROM account_skips WHERE account_id = ?;
 
 -- name: ListAccountExtras :many
-SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM account_extras e
 JOIN games g ON g.id = e.game_id
 WHERE e.account_id = ?

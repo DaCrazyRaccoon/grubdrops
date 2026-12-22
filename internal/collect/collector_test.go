@@ -475,6 +475,70 @@ func TestCollector_TwitchGameIDLookupErrorRetries(t *testing.T) {
 	require.Equal(t, 2, calls)
 }
 
+// A Kick scan saves a campaign's category image on its game and looks up
+// the image of games with neither a Twitch id nor a saved image. Twitch
+// scans look up none, and a miss waits twitchIDRetry.
+func TestCollector_StoresAndLooksUpKickArt(t *testing.T) {
+	c := newCollector(t)
+	ctx := context.Background()
+	q := gen.New(c.States.DB)
+	_, err := c.States.DB.Exec(`DELETE FROM games`)
+	require.NoError(t, err)
+	for _, g := range []gen.UpsertGameParams{
+		{ID: "rust", Name: "Rust", Slug: "rust"},
+		{ID: "wow", Name: "World of Warcraft: Forever", Slug: "world-of-warcraft-forever"},
+		{ID: "tw", Name: "Twitch Game", Slug: "twitch-game"},
+		{ID: "none", Name: "Nowhere", Slug: "nowhere"},
+	} {
+		require.NoError(t, q.UpsertGame(ctx, g))
+	}
+	require.NoError(t, q.SetGameTwitchID(ctx, gen.SetGameTwitchIDParams{ID: "tw", TwitchGameID: "1"}))
+	require.NoError(t, c.Chosen.Set(ctx, []string{"rust", "wow", "tw", "none"}))
+	now := cscanAt
+	c.Now = func() time.Time { return now }
+	var mu sync.Mutex
+	var asked []string
+	c.LookupKickArt = func(_ context.Context, slug string) (string, bool, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		asked = append(asked, slug)
+		if slug == "world-of-warcraft-forever" {
+			return "https://files.kick.com/wow.webp", true, nil
+		}
+		return "", false, nil
+	}
+	art := func(id string) string {
+		var v string
+		require.NoError(t, c.States.DB.QueryRow(`SELECT kick_image_url FROM games WHERE id=?`, id).Scan(&v))
+		return v
+	}
+
+	c.OnScan(ctx, cbaseScan())
+	c.lookups.Wait()
+	require.Empty(t, asked, "Twitch scans look up no Kick art")
+
+	k := cbaseScan()
+	k.Platform = "kick"
+	k.Campaigns[0].Platform = "kick"
+	k.Campaigns[0].BoxArtURL = "https://files.kick.com/rust.webp"
+	c.OnScan(ctx, k)
+	c.lookups.Wait()
+	require.Equal(t, "https://files.kick.com/rust.webp", art("rust"))
+	require.Equal(t, "https://files.kick.com/wow.webp", art("wow"))
+	require.Empty(t, art("tw"))
+	require.ElementsMatch(t, []string{"world-of-warcraft-forever", "nowhere"}, asked, "campaign-named and Twitch-id games need no lookup")
+
+	asked = nil
+	c.OnScan(ctx, k)
+	c.lookups.Wait()
+	require.Empty(t, asked, "a miss is not retried until twitchIDRetry passes")
+
+	now = now.Add(twitchIDRetry + time.Minute)
+	c.OnScan(ctx, k)
+	c.lookups.Wait()
+	require.Equal(t, []string{"nowhere"}, asked)
+}
+
 // A game Twitch knows under another name (seeded "Overwatch 2", Twitch
 // "Overwatch") stores that name so campaigns match it, and asks the runners
 // to rebuild. A Twitch name equal to the stored one needs no rebuild.

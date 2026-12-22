@@ -4,7 +4,6 @@
 	import { api } from '$lib/app';
 	import type { Account, ForceChannel, Platform, PointsMode } from '$lib/api/types';
 	import Icon from '$lib/components/Icon.svelte';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { accountStatus, balancesSupported, forceWatchOn, pointsSupported } from '$lib/accounts';
@@ -356,7 +355,7 @@
 							</button>
 						{/each}
 						{#if accts.length > 1}
-							<button type="button" class="chip" onclick={() => commit(toggleAll(list, k, accts.map((a) => a.id)))}>{t('points.all')}<NewPill since="2.5" /></button>
+							<button type="button" class="chip" onclick={() => commit(toggleAll(list, k, accts.map((a) => a.id)))}>{t('points.all')}</button>
 						{/if}
 					</div>
 				</div>

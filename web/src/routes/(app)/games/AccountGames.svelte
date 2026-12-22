@@ -4,7 +4,6 @@
 	import type { Account, ListGame, SearchHit } from '$lib/api/types';
 	import { addGame, flip, gamesOn, hasGame, isLink, mineCount, sameList, sharedGames } from '$lib/account-games';
 	import { linkErrorKey, matchParts, suggestions } from '$lib/games';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
 
@@ -163,7 +162,7 @@
 		</ul>
 	{/if}
 
-	<h3 class="xh">{t('games.extra_h')}<NewPill since="2.5" /></h3>
+	<h3 class="xh">{t('games.extra_h')}</h3>
 	<p class="sub">{t('games.extra_sub')}</p>
 	{#if extra.length > 0}
 		<ul class="gl">

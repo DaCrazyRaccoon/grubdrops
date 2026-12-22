@@ -3,7 +3,6 @@
 	import { api } from '$lib/app';
 	import type { Account, GameList } from '$lib/api/types';
 	import { onList } from '$lib/account-games';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import PlatformMark from '$lib/components/PlatformMark.svelte';
 	import { t, tn } from '$lib/i18n/index.svelte';
 	import { getLive } from '$lib/live-context';
@@ -73,7 +72,7 @@
 {/snippet}
 
 <aside class="rail" aria-labelledby="lists-h">
-	<h2 id="lists-h" class="rh">{t('games.lists')}<NewPill since="2.5" /></h2>
+	<h2 id="lists-h" class="rh">{t('games.lists')}</h2>
 	<ul>
 		<li class="ri">
 			{@render listIcon()}

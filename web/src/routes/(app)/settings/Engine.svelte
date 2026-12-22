@@ -9,7 +9,6 @@
 	import { withScheme } from '$lib/hint';
 	import { t } from '$lib/i18n/index.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import { SCAN_INTERVALS, SLEEP_JITTERS, isProxyURL, minutesLabel, sleepProblem } from '$lib/settings';
 	import SectionHead from './SectionHead.svelte';
 
@@ -206,7 +205,7 @@
 		{#if s.watch_streak}
 			<div class="row">
 				<div class="lbl">
-					<b id="over-l">{t('settings.streaks_over_drops')}<NewPill since="2.5" /></b>
+					<b id="over-l">{t('settings.streaks_over_drops')}</b>
 					<small>{t('settings.streaks_over_drops_sub')}</small>
 					{#if errs.streaks_over_drops}<small class="bad">{t('settings.save_failed')}</small>{/if}
 				</div>

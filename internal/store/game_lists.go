@@ -54,7 +54,7 @@ func (l *GameLists) All(ctx context.Context) ([]GameList, error) {
 	}
 	games := make(map[string][]ChosenGame, len(lists))
 	for _, r := range rows {
-		games[r.ListID] = append(games[r.ListID], ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName})
+		games[r.ListID] = append(games[r.ListID], ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName, KickImageURL: r.KickImageUrl})
 	}
 	out := make([]GameList, 0, len(lists))
 	for _, gl := range lists {
@@ -91,7 +91,7 @@ func listGames(ctx context.Context, q *gen.Queries, id string) ([]ChosenGame, er
 	}
 	out := make([]ChosenGame, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName})
+		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName, KickImageURL: r.KickImageUrl})
 	}
 	return out, nil
 }
@@ -212,7 +212,7 @@ func baseGames(ctx context.Context, q *gen.Queries, listID sql.NullString) ([]Ch
 	}
 	out := make([]ChosenGame, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName})
+		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName, KickImageURL: r.KickImageUrl})
 	}
 	return out, nil
 }
@@ -258,7 +258,7 @@ func (l *GameLists) Extras(ctx context.Context, accountID string) ([]ChosenGame,
 	}
 	out := make([]ChosenGame, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName})
+		out = append(out, ChosenGame{ID: r.ID, Name: r.Name, Slug: r.Slug, TwitchGameID: r.TwitchGameID, TwitchName: r.TwitchName, KickImageURL: r.KickImageUrl})
 	}
 	return out, nil
 }

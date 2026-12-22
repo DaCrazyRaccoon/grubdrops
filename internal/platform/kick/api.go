@@ -273,21 +273,31 @@ func (a *api) Campaigns(ctx context.Context, sess platform.Session) ([]kickCampa
 	return out, nil
 }
 
-// Subcategory returns a category's display name and numeric id from its
-// slug. Public endpoint on kick.com.
-func (a *api) Subcategory(ctx context.Context, sess platform.Session, slug string) (name, id string, err error) {
+// subcategory is a Kick category as /api/v1/subcategories/{slug} lists it.
+type subcategory struct {
+	Name, ID string
+	Image    string // banner image, absolute; "" when it has none
+}
+
+// Subcategory returns a category's display name, numeric id and banner
+// image from its slug. Public endpoint on kick.com.
+func (a *api) Subcategory(ctx context.Context, sess platform.Session, slug string) (subcategory, error) {
 	body, status, err := a.d.do(ctx, sess, http.MethodGet, discoveryBase+"/api/v1/subcategories/"+url.PathEscape(slug), nil)
 	if err != nil {
-		return "", "", err
+		return subcategory{}, err
 	}
 	if status != 200 {
-		return "", "", &statusError{what: "subcategory " + slug, status: status}
+		return subcategory{}, &statusError{what: "subcategory " + slug, status: status}
 	}
 	var r map[string]any
 	if err := json.Unmarshal(body, &r); err != nil {
-		return "", "", fmt.Errorf("decode subcategory %s: %w", slug, err)
+		return subcategory{}, fmt.Errorf("decode subcategory %s: %w", slug, err)
 	}
-	return strings.TrimSpace(mstr(r, "name")), mstr(r, "id"), nil
+	img := mstr(r, "image_url", "banner_image_url")
+	if b, ok := r["banner"].(map[string]any); ok && img == "" {
+		img = mstr(b, "src", "url")
+	}
+	return subcategory{Name: strings.TrimSpace(mstr(r, "name")), ID: mstr(r, "id"), Image: absImageURL(img)}, nil
 }
 
 // statusError is a non-200 HTTP response; callers can detect it with errors.As.

@@ -211,6 +211,13 @@ type CategoryLooker interface {
 	LookupCategory(ctx context.Context, s Session, slug string) (name string, ok bool, err error)
 }
 
+// CategoryArtLooker is optional: a category's cover image from its directory
+// slug, for the box art of a game no campaign names. ok is false when the
+// platform knows no such category or it has no image.
+type CategoryArtLooker interface {
+	LookupCategoryArt(ctx context.Context, s Session, slug string) (url string, ok bool, err error)
+}
+
 // GameIDLooker is optional: a game's platform id and the platform's own
 // name for it, from the name GrubDrops stores. The id gives box art to games
 // no campaign has named yet; the name matches campaigns of a renamed game.

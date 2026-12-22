@@ -1,5 +1,5 @@
 -- name: ListAllGames :many
-SELECT id, name, slug, priority, twitch_game_id, twitch_name FROM games ORDER BY name;
+SELECT id, name, slug, priority, twitch_game_id, twitch_name, kick_image_url FROM games ORDER BY name;
 
 -- name: UpsertGame :exec
 INSERT INTO games (id, name, slug, priority)
@@ -33,9 +33,12 @@ UPDATE games SET twitch_game_id = sqlc.arg(twitch_game_id) WHERE id = sqlc.arg(i
 UPDATE games SET twitch_name = sqlc.arg(twitch_name) WHERE id = sqlc.arg(id) AND twitch_name <> sqlc.arg(twitch_name);
 
 -- name: ListGamesInUse :many
-SELECT DISTINCT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT DISTINCT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM games g
 WHERE g.id IN (SELECT game_id FROM chosen_games)
    OR g.id IN (SELECT lg.game_id FROM game_list_games lg JOIN accounts a ON a.list_id = lg.list_id)
    OR g.id IN (SELECT game_id FROM account_extras)
 ORDER BY g.name;
+
+-- name: SetGameKickImage :exec
+UPDATE games SET kick_image_url = sqlc.arg(kick_image_url) WHERE id = sqlc.arg(id) AND kick_image_url <> sqlc.arg(kick_image_url);

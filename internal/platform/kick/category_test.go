@@ -10,7 +10,8 @@ import (
 
 func TestKickBackend_LookupCategory(t *testing.T) {
 	b := withFake(&fakeDoer{resp: map[string]fakeResp{
-		"https://kick.com/api/v1/subcategories/valorant": {200, `{"id":64,"name":"VALORANT","slug":"valorant"}`},
+		"https://kick.com/api/v1/subcategories/valorant": {200, `{"id":64,"name":"VALORANT","slug":"valorant","banner":{"src":"https://files.kick.com/images/subcategories/64/banner/conversion/v-banner.webp","srcset":"x 600w"}}`},
+		"https://kick.com/api/v1/subcategories/bare":     {200, `{"id":65,"name":"Bare","slug":"bare"}`},
 		"https://kick.com/api/v1/subcategories/broken":   {500, `{}`},
 	}})
 
@@ -25,4 +26,17 @@ func TestKickBackend_LookupCategory(t *testing.T) {
 
 	_, _, err = b.LookupCategory(context.Background(), sess("a"), "broken")
 	require.Error(t, err)
+
+	art, ok, err := b.LookupCategoryArt(context.Background(), sess("a"), "valorant")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, "https://files.kick.com/images/subcategories/64/banner/conversion/v-banner.webp", art)
+
+	_, ok, err = b.LookupCategoryArt(context.Background(), sess("a"), "bare")
+	require.NoError(t, err)
+	assert.False(t, ok, "a category with no banner")
+
+	_, ok, err = b.LookupCategoryArt(context.Background(), sess("a"), "nope")
+	require.NoError(t, err, "404 is not found, not an error")
+	assert.False(t, ok)
 }

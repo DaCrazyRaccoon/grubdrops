@@ -178,6 +178,7 @@ type Game struct {
 	Priority     int64  `json:"priority"`
 	TwitchGameID string `json:"twitch_game_id"`
 	TwitchName   string `json:"twitch_name"`
+	KickImageUrl string `json:"kick_image_url"`
 }
 
 type GameList struct {

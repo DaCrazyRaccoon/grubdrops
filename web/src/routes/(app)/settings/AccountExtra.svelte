@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Account } from '$lib/api/types';
-	import NewPill from '$lib/components/NewPill.svelte';
 	import { blockName } from '$lib/force-watch';
 	import { t } from '$lib/i18n/index.svelte';
 	import type { AccountActions } from './account-actions.svelte';
@@ -33,7 +32,7 @@
 </script>
 
 <section class="sec" aria-labelledby="ex-{a.id}">
-	<h4 class="sh" id="ex-{a.id}">{t('accounts.extra_h')}<NewPill since="2.5" /></h4>
+	<h4 class="sh" id="ex-{a.id}">{t('accounts.extra_h')}</h4>
 	<div class="lbl">
 		<b id="bl-{a.id}">{t('accounts.blocked_h')}</b>
 		<small>{t('accounts.blocked_sub')}</small>

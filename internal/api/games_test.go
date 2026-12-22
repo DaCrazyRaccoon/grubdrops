@@ -271,6 +271,33 @@ func TestGames_ListKickCategoryArt(t *testing.T) {
 	assert.Equal(t, "https://static-cdn.jtvnw.net/ttv-boxart/263490_IGDB-144x192.jpg", got.Games[1].BoxArtURL)
 }
 
+// With no Kick campaign on the board, a Kick-only game keeps the category
+// image saved for it; a game with a Twitch id ignores a saved one.
+func TestGames_ListStoredKickArt(t *testing.T) {
+	g := newGamesEnv(t)
+	ctx := context.Background()
+	ids := g.seed("World of Warcraft: Forever", "Rust")
+	require.NoError(t, g.chosen.Set(ctx, ids))
+	wowArt := "https://files.kick.com/images/subcategories/14374/banner/conversion/wow-banner.webp"
+	require.NoError(t, g.q.SetGameKickImage(ctx, gen.SetGameKickImageParams{ID: ids[0], KickImageUrl: wowArt}))
+	require.NoError(t, g.q.SetGameKickImage(ctx, gen.SetGameKickImageParams{ID: ids[1], KickImageUrl: "https://files.kick.com/images/subcategories/1/banner/rust.webp"}))
+	require.NoError(t, g.q.SetGameTwitchID(ctx, gen.SetGameTwitchIDParams{ID: ids[1], TwitchGameID: "263490"}))
+
+	resp, b := g.do("GET", "/api/games", "", nil)
+	require.Equal(t, 200, resp.StatusCode)
+	var got gamesJSON
+	require.NoError(t, json.Unmarshal(b, &got))
+	require.Len(t, got.Games, 2)
+	assert.Equal(t, "/api/img/kick?u="+url.QueryEscape(wowArt), got.Games[0].BoxArtURL)
+	assert.Equal(t, "https://static-cdn.jtvnw.net/ttv-boxart/263490_IGDB-144x192.jpg", got.Games[1].BoxArtURL)
+
+	_, b = g.do("GET", "/api/games/search?q=warcraft", "", nil)
+	var hits []gameHitJSON
+	require.NoError(t, json.Unmarshal(b, &hits))
+	require.Len(t, hits, 1)
+	assert.Equal(t, "/api/img/kick?u="+url.QueryEscape(wowArt), hits[0].BoxArtURL)
+}
+
 func TestGames_ListStatesAndOrder(t *testing.T) {
 	snap := runner.Snapshot{AccountID: "a1", Current: &plan.Target{Campaign: platform.Campaign{Game: "rust"}}}
 	g := newGamesEnv(t, snap)

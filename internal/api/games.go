@@ -92,6 +92,18 @@ func boxArtURL(name, twitchID string) string {
 	return twitch.BoxArtByName(name)
 }
 
+// storedArt is a stored game's box art: the Twitch id form, then its saved
+// Kick category image through the /api/img/kick proxy, then the name-keyed
+// Twitch URL, which only older games answer.
+func storedArt(name, twitchID, kickImage string) string {
+	if twitchID == "" {
+		if u := rewardImage("kick", kickImage); u != "" {
+			return u
+		}
+	}
+	return boxArtURL(name, twitchID)
+}
+
 // kickCategoryArt is the first Kick category image among cs, through the
 // /api/img/kick proxy, else fallback. A game with no Twitch id is often
 // Kick-only, and the name-keyed Twitch URL has nothing for it.
@@ -185,7 +197,7 @@ func (s *server) gamesView(r *http.Request) (gamesJSON, error) {
 	for i, c := range chosen {
 		g := gameJSON{
 			ID: c.ID, Name: c.Name, Slug: c.Slug, TwitchName: c.TwitchName,
-			BoxArtURL: boxArtURL(c.Name, c.TwitchGameID), State: "no_campaign",
+			BoxArtURL: storedArt(c.Name, c.TwitchGameID, c.KickImageURL), State: "no_campaign",
 			Campaigns: []gameCampaignJSON{}, NeedsLink: []needsLinkJSON{},
 			PausedHolders: holders[i],
 		}
@@ -504,7 +516,7 @@ func (s *server) handleGamesSearch(w http.ResponseWriter, r *http.Request) {
 		if len(out) == maxGameSearch || !strings.Contains(strings.ToLower(g.Name), q) {
 			continue
 		}
-		hit := gameHitJSON{ID: g.ID, Name: g.Name, BoxArtURL: boxArtURL(g.Name, g.TwitchGameID)}
+		hit := gameHitJSON{ID: g.ID, Name: g.Name, BoxArtURL: storedArt(g.Name, g.TwitchGameID, g.KickImageUrl)}
 		if p, ok := prio[g.ID]; ok {
 			hit.Chosen, hit.Priority = true, &p
 		}

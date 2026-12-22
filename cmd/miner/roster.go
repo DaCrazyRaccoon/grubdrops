@@ -329,6 +329,7 @@ func newRoster(r roster, k *kick.Backend) *roster {
 		ro.publishClaim(ctx, e.AccountID, e.BenefitID)
 	}
 	ro.collector.LookupTwitchGameID = ro.lookupTwitchGameID
+	ro.collector.LookupKickArt = ro.lookupKickArt
 	ro.collector.OnGamesChanged = ro.requestAllGamesReload
 	return ro
 }
@@ -1211,6 +1212,22 @@ func (ro *roster) lookupTwitchGameID(ctx context.Context, name string) (string, 
 		return true, found, err
 	})
 	return id, twitchName, found, err
+}
+
+// lookupKickArt finds a Kick category's cover image by slug, the same way
+// lookupCategory finds a name, for box art of Kick-only games.
+func (ro *roster) lookupKickArt(ctx context.Context, slug string) (string, bool, error) {
+	var art string
+	found, err := ro.lookupWithSession(ctx, "kick", func(ctx context.Context, ls loadedSession) (bool, bool, error) {
+		al, ok := ls.backend.(platform.CategoryArtLooker)
+		if !ok {
+			return false, false, nil
+		}
+		u, found, err := al.LookupCategoryArt(ctx, ls.session, slug)
+		art = u
+		return true, found, err
+	})
+	return art, found, err
 }
 
 // lookupWithSession runs try with each signed-in, already loaded session on

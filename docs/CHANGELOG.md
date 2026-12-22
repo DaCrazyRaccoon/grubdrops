@@ -11,6 +11,11 @@ All notable changes to GrubDrops.
 ### Fixed
 
 - **Game search finds Discover games (#127).** Typing a game in Games, Lists or Extra games now also suggests games with a campaign on Discover, like Fallout 76, not only games already on a list. Picking one adds it as usual. The search uses the catalog Discover last loaded and never waits on Twitch or Kick.
+- **Box art for Kick-only games with no campaign.** A game Twitch has no id for, like World of Warcraft: Forever, showed the placeholder once its Kick campaign ended. GrubDrops now saves the Kick category image when a campaign names the game, and looks it up on Kick for games that never had one. Migration 0039 adds `games.kick_image_url`.
+
+### Removed
+
+- **"New" badges.** No setting, filter or panel carries the New pill anymore.
 
 ## [2.5.7] — 2026-12-20
 

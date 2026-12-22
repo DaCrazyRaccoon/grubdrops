@@ -212,7 +212,7 @@ func (q *Queries) ListAllDropStates(ctx context.Context) ([]DropState, error) {
 }
 
 const listChosenGames = `-- name: ListChosenGames :many
-SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM chosen_games cg
 JOIN games g ON g.id = cg.game_id
 ORDER BY cg.rank ASC
@@ -224,6 +224,7 @@ type ListChosenGamesRow struct {
 	Slug         string `json:"slug"`
 	TwitchGameID string `json:"twitch_game_id"`
 	TwitchName   string `json:"twitch_name"`
+	KickImageUrl string `json:"kick_image_url"`
 }
 
 func (q *Queries) ListChosenGames(ctx context.Context) ([]ListChosenGamesRow, error) {
@@ -241,6 +242,7 @@ func (q *Queries) ListChosenGames(ctx context.Context) ([]ListChosenGamesRow, er
 			&i.Slug,
 			&i.TwitchGameID,
 			&i.TwitchName,
+			&i.KickImageUrl,
 		); err != nil {
 			return nil, err
 		}

@@ -47,7 +47,7 @@ func (q *Queries) ClearGlobalGames(ctx context.Context) error {
 }
 
 const listAllGames = `-- name: ListAllGames :many
-SELECT id, name, slug, priority, twitch_game_id, twitch_name FROM games ORDER BY name
+SELECT id, name, slug, priority, twitch_game_id, twitch_name, kick_image_url FROM games ORDER BY name
 `
 
 func (q *Queries) ListAllGames(ctx context.Context) ([]Game, error) {
@@ -66,6 +66,7 @@ func (q *Queries) ListAllGames(ctx context.Context) ([]Game, error) {
 			&i.Priority,
 			&i.TwitchGameID,
 			&i.TwitchName,
+			&i.KickImageUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -81,7 +82,7 @@ func (q *Queries) ListAllGames(ctx context.Context) ([]Game, error) {
 }
 
 const listGamesInUse = `-- name: ListGamesInUse :many
-SELECT DISTINCT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name
+SELECT DISTINCT g.id, g.name, g.slug, g.twitch_game_id, g.twitch_name, g.kick_image_url
 FROM games g
 WHERE g.id IN (SELECT game_id FROM chosen_games)
    OR g.id IN (SELECT lg.game_id FROM game_list_games lg JOIN accounts a ON a.list_id = lg.list_id)
@@ -95,6 +96,7 @@ type ListGamesInUseRow struct {
 	Slug         string `json:"slug"`
 	TwitchGameID string `json:"twitch_game_id"`
 	TwitchName   string `json:"twitch_name"`
+	KickImageUrl string `json:"kick_image_url"`
 }
 
 func (q *Queries) ListGamesInUse(ctx context.Context) ([]ListGamesInUseRow, error) {
@@ -112,6 +114,7 @@ func (q *Queries) ListGamesInUse(ctx context.Context) ([]ListGamesInUseRow, erro
 			&i.Slug,
 			&i.TwitchGameID,
 			&i.TwitchName,
+			&i.KickImageUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -166,6 +169,20 @@ func (q *Queries) ListGlobalGames(ctx context.Context) ([]ListGlobalGamesRow, er
 		return nil, err
 	}
 	return items, nil
+}
+
+const setGameKickImage = `-- name: SetGameKickImage :exec
+UPDATE games SET kick_image_url = ?1 WHERE id = ?2 AND kick_image_url <> ?1
+`
+
+type SetGameKickImageParams struct {
+	KickImageUrl string `json:"kick_image_url"`
+	ID           string `json:"id"`
+}
+
+func (q *Queries) SetGameKickImage(ctx context.Context, arg SetGameKickImageParams) error {
+	_, err := q.db.ExecContext(ctx, setGameKickImage, arg.KickImageUrl, arg.ID)
+	return err
 }
 
 const setGameTwitchID = `-- name: SetGameTwitchID :exec
