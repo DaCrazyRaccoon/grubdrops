@@ -475,6 +475,7 @@ func (ro *roster) runnerConfig(ctx context.Context, a gen.Account, b platform.Ba
 		ScanEvery:       ro.scanEvery,
 		Preempt:         ro.preempt,
 		StreamLanguages: ro.streamLanguages,
+		PreferFollowed:  ro.preferFollowed,
 		FollowRaids:     ro.followRaids,
 		WatchStreak:     ro.watchStreak,
 		SecondStream:    ro.secondStream,
@@ -836,6 +837,8 @@ type runSettings struct {
 	priority plan.Priority
 	scan     time.Duration
 	preempt  bool
+	// followed is the followed channels first setting.
+	followed bool
 	// languages are the preferred stream languages.
 	languages []string
 	// raids is the follow raids setting.
@@ -905,12 +908,13 @@ func (ro *roster) readRunSettings() (c runSettings, ok bool) {
 		seed, e11 := ro.settings.SleepSeed(ctx)
 		overDrops, e12 := ro.settings.StreaksOverDrops(ctx)
 		languages, e13 := ro.settings.StreamLanguages(ctx)
-		if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13); err != nil {
+		followed, e14 := ro.settings.PreferFollowed(ctx)
+		if err := errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14); err != nil {
 			// Not cached: the next read tries again.
 			ro.log().Warn("read runner settings failed", "kind", "error", "err", err)
 			return c, false
 		}
-		c = runSettings{lang: lang, priority: plan.Priority(p), scan: time.Duration(n) * time.Minute, preempt: on, languages: languages, raids: raids, streak: streak, overDrops: overDrops, second: second, share: share, daily: daily}
+		c = runSettings{lang: lang, priority: plan.Priority(p), scan: time.Duration(n) * time.Minute, preempt: on, followed: followed, languages: languages, raids: raids, streak: streak, overDrops: overDrops, second: second, share: share, daily: daily}
 		start, ok1 := timeutil.ParseClock(sw.Start)
 		end, ok2 := timeutil.ParseClock(sw.End)
 		c.sleep = sw.Enabled && ok1 && ok2 && start != end
@@ -941,6 +945,10 @@ func (ro *roster) scanEvery() time.Duration { return ro.runSettings().scan }
 
 // preempt is the switch-to-higher-rank setting.
 func (ro *roster) preempt() bool { return ro.runSettings().preempt }
+
+// preferFollowed is the followed channels first setting. A failed read gives
+// off.
+func (ro *roster) preferFollowed() bool { return ro.runSettings().followed }
 
 // streamLanguages is the preferred stream languages setting.
 func (ro *roster) streamLanguages() []string { return ro.runSettings().languages }

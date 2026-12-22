@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/grubdrops/grubdrops/internal/gameslug"
 	"github.com/grubdrops/grubdrops/internal/platform"
@@ -31,6 +32,11 @@ type channels struct {
 	// slugs caches each game's directory slug, keyed by game id or
 	// "name:"+lowercased name.
 	slugs sync.Map
+
+	// followed caches followedLive until followedUntil.
+	followMu      sync.Mutex
+	followed      map[string]platform.Stream
+	followedUntil time.Time
 }
 
 // gameSlugQuery resolves a game's directory slug. Twitch can rename a
@@ -189,13 +195,20 @@ func (ch *channels) listDirectory(ctx context.Context, sess platform.Session, ga
 	return out, nil
 }
 
+// addPreferred looks beyond an open campaign's busiest-first list for channels
+// in the session's preferred languages and ones the account follows.
+func (ch *channels) addPreferred(ctx context.Context, sess platform.Session, c platform.Campaign, gameSlug string, dropsOnly bool, streams []platform.Stream) []platform.Stream {
+	if len(streams) == 0 {
+		return streams // no stream at all, so no preferred one
+	}
+	streams = ch.addLanguages(ctx, sess, gameSlug, dropsOnly, streams)
+	return ch.addFollowed(ctx, sess, c, streams)
+}
+
 // addLanguages adds the top live streams in each of the session's preferred
 // languages to an open campaign's busiest-first list and sets Language on
 // them. A failed request leaves that language out.
 func (ch *channels) addLanguages(ctx context.Context, sess platform.Session, gameSlug string, dropsOnly bool, streams []platform.Stream) []platform.Stream {
-	if len(streams) == 0 {
-		return streams // no stream at all, so none in a language
-	}
 	at := make(map[string]int, len(streams))
 	for i, s := range streams {
 		at[strings.ToLower(s.Channel)] = i
@@ -338,6 +351,7 @@ func (ch *channels) listEligible(ctx context.Context, sess platform.Session, c p
 		}
 	}
 	ch.tagLanguages(ctx, sess, out)
+	ch.markFollowed(ctx, sess, out)
 	return out, nil
 }
 

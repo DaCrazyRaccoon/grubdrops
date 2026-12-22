@@ -6,6 +6,7 @@ All notable changes to GrubDrops.
 
 ### Added
 
+- **Followed channels first.** A switch in Settings → Engine, off by default, for Twitch. A drop watch picks a channel the account follows when one is live with the drop, even one too small for the busiest channels GrubDrops lists. It goes before preferred languages. `GET` and `PUT /api/settings` gain `prefer_followed`.
 - **Preferred stream languages** (#125). Settings → Engine takes up to three stream languages, in an order you set by dragging or with the arrows. A drop watch picks a channel in the first one that has a channel live, on Twitch and Kick, and falls back to the channel with the most viewers. Points watch channels still go first, and the current watch is not interrupted. `GET` and `PUT /api/settings` gain `stream_languages`.
 
 ## [2.5.8] — 2026-12-22

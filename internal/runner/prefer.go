@@ -14,6 +14,7 @@ import (
 func (r *Runner) eligible(ctx context.Context, camp platform.Campaign) ([]platform.Stream, error) {
 	sess := r.cfg.Session
 	sess.StreamLanguages = r.streamLanguages()
+	sess.PreferFollowed = r.cfg.PreferFollowed != nil && r.cfg.PreferFollowed()
 	return r.cfg.Backend.ListEligibleChannels(ctx, sess, camp)
 }
 
@@ -25,11 +26,14 @@ func (r *Runner) streamLanguages() []string {
 	return r.cfg.StreamLanguages()
 }
 
-// sortByPreference orders streams by preferred language, then by viewers. A
-// preference never drops a channel.
+// sortByPreference orders streams: followed channels, then preferred
+// languages, then viewers. A preference never drops a channel.
 func sortByPreference(streams []platform.Stream, langs []string) {
 	sort.SliceStable(streams, func(i, j int) bool {
 		a, b := streams[i], streams[j]
+		if a.Followed != b.Followed {
+			return a.Followed
+		}
 		if x, y := platform.LanguageRank(langs, a.Language), platform.LanguageRank(langs, b.Language); x != y {
 			return x < y
 		}
@@ -39,14 +43,14 @@ func sortByPreference(streams []platform.Stream, langs []string) {
 
 // preferred reports whether s was moved up by a preference.
 func preferred(s platform.Stream, langs []string) bool {
-	return slices.Contains(langs, s.Language)
+	return s.Followed || slices.Contains(langs, s.Language)
 }
 
 // stillLive looks up a watched channel that left the eligible list. A small
-// channel picked for its language can fall out of the busiest ones, or the
+// channel picked by preference can fall out of the busiest ones, or the
 // setting can change, while it streams on. A failed lookup keeps the watch.
 func (r *Runner) stillLive(ctx context.Context, camp platform.Campaign, s *platform.Stream) bool {
-	if s == nil || s.Language == "" || r.cfg.ForceLookup == nil {
+	if s == nil || (s.Language == "" && !s.Followed) || r.cfg.ForceLookup == nil {
 		return false
 	}
 	cur, live, err := r.cfg.ForceLookup(ctx, s.Channel)

@@ -189,6 +189,20 @@ func TestDropWatch_PrefersLanguage(t *testing.T) {
 	}
 }
 
+// A followed channel goes before a preferred language.
+func TestDropWatch_PrefersFollowed(t *testing.T) {
+	f := platformtest.NewFake()
+	openCampaign(f)
+	f.Streams["c1"] = append(f.Streams["c1"],
+		platform.Stream{Channel: "petit", ViewerCount: 12, Language: "fr"},
+		platform.Stream{Channel: "friend", ViewerCount: 3, Followed: true})
+	r := newRunner(f, frenchFirst(f))
+	steps(t, r, 2)
+	if s := r.Snapshot(); s.State != StateWatching || s.Channel != "friend" {
+		t.Fatalf("want a drop watch on friend, got %+v", s)
+	}
+}
+
 // A small channel picked for its language can leave the busiest list while
 // live: the watch stays until a lookup says it ended or changed game.
 func TestDropWatch_KeepsPreferredChannelMissingFromList(t *testing.T) {

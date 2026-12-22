@@ -408,6 +408,8 @@
   "settings.preempt_on_sub": "Cambia cuando empieza una campaña de mayor prioridad.",
   "settings.preempt_on_sub_ending": "Cambia cuando empieza una campaña que termina antes.",
   "settings.preempt_off_sub": "Termina primero el drop actual.",
+  "settings.prefer_followed": "Canales seguidos primero",
+  "settings.prefer_followed_sub": "Solo Twitch. Los drops eligen un canal que la cuenta sigue si hay uno en directo con el drop.",
   "settings.stream_languages": "Idiomas de stream preferidos",
   "settings.stream_languages_sub": "Hasta tres, en orden. Los drops eligen un canal en el primer idioma que tenga uno en directo; si no hay, el canal con más espectadores.",
   "settings.stream_languages_add": "Añadir un idioma",

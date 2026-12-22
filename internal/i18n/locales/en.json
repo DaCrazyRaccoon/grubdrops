@@ -408,6 +408,8 @@
   "settings.preempt_on_sub": "Switches when a higher-ranked campaign goes live.",
   "settings.preempt_on_sub_ending": "Switches when a sooner-ending campaign goes live.",
   "settings.preempt_off_sub": "Finishes the current drop first.",
+  "settings.prefer_followed": "Followed channels first",
+  "settings.prefer_followed_sub": "Twitch only. Drops pick a channel the account follows when one is live with the drop.",
   "settings.stream_languages": "Preferred stream languages",
   "settings.stream_languages_sub": "Up to three, in order. Drops pick a channel in the first language that has one live, else the channel with the most viewers.",
   "settings.stream_languages_add": "Add a language",

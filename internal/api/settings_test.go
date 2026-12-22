@@ -632,3 +632,12 @@ func TestSettings_StreamLanguages(t *testing.T) {
 	require.Equal(t, 200, code)
 	assert.Contains(t, string(b), `"stream_languages":[]`)
 }
+
+func TestSettings_PreferFollowed(t *testing.T) {
+	e := newSettingsEnv(t)
+	_, b := e.do("GET", "/settings", nil)
+	assert.Contains(t, string(b), `"prefer_followed":false`)
+	code, b := e.do("PUT", "/settings", map[string]any{"prefer_followed": true})
+	require.Equal(t, 200, code)
+	assert.Contains(t, string(b), `"prefer_followed":true`)
+}
