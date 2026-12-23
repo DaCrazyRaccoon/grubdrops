@@ -57,7 +57,7 @@ func (r *Runner) start(ctx context.Context) error {
 	camp := target.Campaign
 
 	langs := r.streamLanguages()
-	streams, err := r.eligible(ctx, camp, langs)
+	streams, err := r.eligible(ctx, camp, langs, r.preferFollowed())
 	if err != nil {
 		return fmt.Errorf("list channels: %w", err)
 	}
@@ -215,7 +215,7 @@ func (r *Runner) tick(ctx context.Context) error {
 
 	every := max(1, int(liveCheckEvery/r.cfg.TickInterval))
 	if tickN%every == 0 {
-		streams, err := r.eligible(ctx, target.Campaign, r.streamLanguages())
+		streams, err := r.eligible(ctx, target.Campaign, r.streamLanguages(), stream != nil && stream.Followed && r.preferFollowed())
 		if err == nil {
 			// Same list start picked from: an open campaign's Points watch
 			// channel is missing from the backend's busiest-first list.

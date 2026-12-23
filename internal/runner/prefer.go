@@ -8,14 +8,19 @@ import (
 )
 
 // eligible lists the live channels camp can be watched on, looking further
-// for channels in langs and ones the account follows. The pick and the live
-// check both use it, so a channel found through a preference stays until it
-// leaves that listing.
-func (r *Runner) eligible(ctx context.Context, camp platform.Campaign, langs []string) ([]platform.Stream, error) {
+// for channels in langs and, when followed is set, ones the account follows.
+// The pick and the live check both use it, so a channel found through a
+// preference stays until it leaves that listing.
+func (r *Runner) eligible(ctx context.Context, camp platform.Campaign, langs []string, followed bool) ([]platform.Stream, error) {
 	sess := r.cfg.Session
 	sess.StreamLanguages = langs
-	sess.PreferFollowed = r.cfg.PreferFollowed != nil && r.cfg.PreferFollowed()
+	sess.PreferFollowed = followed
 	return r.cfg.Backend.ListEligibleChannels(ctx, sess, camp)
+}
+
+// preferFollowed is the followed channels first setting.
+func (r *Runner) preferFollowed() bool {
+	return r.cfg.PreferFollowed != nil && r.cfg.PreferFollowed()
 }
 
 // streamLanguages are the preferred stream languages, first choice first.

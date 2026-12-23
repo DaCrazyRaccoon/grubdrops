@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/grubdrops/grubdrops/internal/gameslug"
 	"github.com/grubdrops/grubdrops/internal/platform"
@@ -31,6 +32,9 @@ type channels struct {
 	// slugs caches each game's directory slug, keyed by game id or
 	// "name:"+lowercased name.
 	slugs sync.Map
+	// followedWarned is set after the first failed followed channels
+	// request, which warns; later ones log at debug.
+	followedWarned atomic.Bool
 }
 
 // gameSlugQuery resolves a game's directory slug. Twitch can rename a

@@ -73,7 +73,13 @@ func (ch *channels) markFollowed(ctx context.Context, sess platform.Session, str
 	}
 	live, err := ch.followedLive(ctx, sess)
 	if err != nil {
-		slog.Debug("twitch followed channels failed", "account", sess.AccountID, "err", err)
+		// Warn once: a refused query would otherwise leave the switch doing
+		// nothing without a trace.
+		if ch.followedWarned.CompareAndSwap(false, true) {
+			slog.Warn("twitch followed channels failed; followed channels first does nothing until it works", "account", sess.AccountID, "err", err)
+		} else {
+			slog.Debug("twitch followed channels failed", "account", sess.AccountID, "err", err)
+		}
 		return nil
 	}
 	at := make(map[string]int, len(streams))
