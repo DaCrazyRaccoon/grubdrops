@@ -408,6 +408,8 @@
   "settings.preempt_on_sub": "优先级更高的活动开播时切换。",
   "settings.preempt_on_sub_ending": "更早结束的活动开播时切换。",
   "settings.preempt_off_sub": "先完成当前掉落。",
+  "settings.prefer_followed": "优先已关注的频道",
+  "settings.prefer_followed_sub": "仅限 Twitch。若账号关注的频道正在直播且提供该掉宝，则优先选择。",
   "settings.stream_languages": "首选直播语言",
   "settings.stream_languages_sub": "最多三种，按顺序。掉宝会选择第一个有频道在播的语言，若都没有则选择观众最多的频道。",
   "settings.stream_languages_add": "添加语言",

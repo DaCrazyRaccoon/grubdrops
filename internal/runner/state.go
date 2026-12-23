@@ -136,6 +136,9 @@ type Config struct {
 	// StreamLanguages are the preferred stream languages for a drop watch,
 	// first choice first. Read at each pick; nil or empty = most viewers.
 	StreamLanguages func() []string
+	// PreferFollowed puts channels the account follows first for a drop
+	// watch. Twitch only. Read at each pick; nil = off.
+	PreferFollowed func() bool
 	// KickDailyReward turns the daily reward claim (daily_reward.go) on when
 	// the backend is a platform.DailyRewardClaimer. Read at each check; nil =
 	// off.

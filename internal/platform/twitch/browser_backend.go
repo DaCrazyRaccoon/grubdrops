@@ -422,7 +422,8 @@ func (b *BrowserBackend) ListEligibleChannels(ctx context.Context, s platform.Se
 	if err != nil {
 		return nil, err
 	}
-	return a.chans.addLanguages(ctx, s, slug, true, streams), nil
+	streams = a.chans.addLanguages(ctx, s, slug, true, streams)
+	return a.chans.addFollowed(ctx, s, c, streams), nil
 }
 
 func (b *BrowserBackend) InventoryProgress(ctx context.Context, s platform.Session) ([]platform.Progress, error) {

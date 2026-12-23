@@ -338,6 +338,7 @@ func (ch *channels) listEligible(ctx context.Context, sess platform.Session, c p
 		}
 	}
 	ch.tagLanguages(ctx, sess, out)
+	ch.markFollowed(ctx, sess, out)
 	return out, nil
 }
 

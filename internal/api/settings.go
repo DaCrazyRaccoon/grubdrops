@@ -125,6 +125,9 @@ type settingsBody struct {
 	// ScanIntervalMin is how often accounts check for new campaigns.
 	ScanIntervalMin int  `json:"scan_interval_min"`
 	Preempt         bool `json:"preempt"`
+	// PreferFollowed picks followed Twitch channels first. Read at each
+	// channel pick.
+	PreferFollowed bool `json:"prefer_followed"`
 	// StreamLanguages are the preferred stream languages, first choice
 	// first. Read at each channel pick.
 	StreamLanguages []string `json:"stream_languages"`
@@ -277,6 +280,9 @@ func (s *server) loadSettings(ctx context.Context) (settingsBody, error) {
 		return b, err
 	}
 	if b.Preempt, err = st.Preempt(ctx); err != nil {
+		return b, err
+	}
+	if b.PreferFollowed, err = st.PreferFollowed(ctx); err != nil {
 		return b, err
 	}
 	if b.StreamLanguages, err = st.StreamLanguages(ctx); err != nil {
@@ -444,6 +450,7 @@ type settingsPut struct {
 	UpdateAuto      *bool `json:"update_auto"`
 	ScanIntervalMin *int  `json:"scan_interval_min"`
 	Preempt         *bool `json:"preempt"`
+	PreferFollowed  *bool `json:"prefer_followed"`
 	// StreamLanguages replaces the list; [] clears it.
 	StreamLanguages  *[]string `json:"stream_languages"`
 	FollowRaids      *bool     `json:"follow_raids"`
@@ -808,6 +815,11 @@ func (s *server) applyEngineSettings(ctx context.Context, req settingsPut) error
 	}
 	if req.Preempt != nil {
 		if err := st.SetPreempt(ctx, *req.Preempt); err != nil {
+			return err
+		}
+	}
+	if req.PreferFollowed != nil {
+		if err := st.SetPreferFollowed(ctx, *req.PreferFollowed); err != nil {
 			return err
 		}
 	}
