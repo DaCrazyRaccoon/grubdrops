@@ -148,7 +148,7 @@ export interface Api {
 	settings(): Promise<Settings>;
 	/** keepalive: the request outlives a page that is closing. */
 	saveSettings(p: SettingsPatch, keepalive?: boolean): Promise<Settings>;
-	notifyTest(target?: 'discord' | 'telegram'): Promise<void>;
+	notifyTest(target?: 'discord' | 'telegram' | 'webhook' | 'ntfy'): Promise<void>;
 	/** Fetches Twitch through the proxy; an empty url or the hint tests the saved one. */
 	proxyTest(url: string): Promise<{ status: number; ms: number }>;
 	changePassword(current: string, next: string): Promise<void>;

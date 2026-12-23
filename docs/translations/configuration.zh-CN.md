@@ -36,6 +36,27 @@
 
 首次启动时，挖矿程序会在 `miner.db` 旁创建 `master.key`，之后一直复用。它用于加密保存的会话，请和数据库一起备份。如果想把密钥放在 `./data` 之外，把 `docker run --rm ghcr.io/grubdrops/grubdrops:latest keygen` 的输出设为 `GRUB_MASTER_KEY`，该变量优先于文件。
 
+## JSON Webhook
+
+设置 > 通知 > JSON Webhook 会将每个事件以 JSON 发送到你的地址：
+
+```json
+{
+  "event": "claim",
+  "alert": false,
+  "title": "Tempered AK47",
+  "message": "Rust · Twitch\nAccount: main\nClaimed 120/120 min",
+  "time": "2026-12-22T18:04:05Z",
+  "data": { "platform": "twitch", "game": "Rust", "drop": "Tempered AK47", "cur_min": 120, "req_min": 120 }
+}
+```
+
+- `event` 为 `claim`、`progress`、`auth`、`error`、`canary`、`summary`、`reward_code` 或 `test`。
+- `alert` 为 true 表示有需要处理的问题。
+- `data` 是事件自身的字段，因事件而异。`reward_code` 事件包含兑换码本身。
+
+任何 2xx 响应都视为已送达。不会跟随重定向，也不会重试失败的发送。
+
 ## 单点登录（OIDC）
 
 设置前四个变量后即启用 SSO。除非你将其关闭（见[仅限 SSO](#仅限-sso)），密码登录仍然可用。

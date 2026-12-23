@@ -4,6 +4,12 @@ All notable changes to GrubDrops.
 
 ## [Unreleased]
 
+### Added
+
+- **ntfy notifications.** Settings → Notifications takes a topic URL on ntfy.sh or your own server, and an access token for a protected topic. Problems arrive with high priority, a claimed drop shows its image, and tapping a message opens the channel or the redeem page. The saved topic and token are never returned, and a topic on another server drops the saved token.
+- **JSON webhook.** Settings → Notifications posts each event as JSON to any http or https address, for Home Assistant, n8n, Node-RED and similar: `event`, `alert`, `title`, `message`, `time` and the raw `data`. See [configuration.md](configuration.md#json-webhook).
+- Both follow the same event switches as Discord and Telegram, and have a test button and Disconnect. Servers on the local network are reached directly, even with the outbound proxy on. `GET /api/settings` gains `webhook` and `ntfy`, `PUT` takes `webhook_url`, `ntfy_url` and `ntfy_token`, and `notify-test` accepts `target=webhook` or `ntfy`.
+
 ## [2.5.8] — 2026-12-22
 
 ### Added
