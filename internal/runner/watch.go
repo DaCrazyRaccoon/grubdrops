@@ -31,8 +31,7 @@ const (
 	preemptCooldown = 3 * time.Hour
 	// liveCheckEvery is the stream-liveness re-probe cadence.
 	liveCheckEvery = 5 * time.Minute
-	// maxProbe caps AvailableDropIDs calls per pick, for preferred channels
-	// and for the rest.
+	// maxProbe caps AvailableDropIDs calls per pick.
 	maxProbe = 5
 )
 
@@ -57,7 +56,8 @@ func (r *Runner) start(ctx context.Context) error {
 	}
 	camp := target.Campaign
 
-	streams, err := r.eligible(ctx, camp)
+	langs := r.streamLanguages()
+	streams, err := r.eligible(ctx, camp, langs)
 	if err != nil {
 		return fmt.Errorf("list channels: %w", err)
 	}
@@ -118,7 +118,6 @@ func (r *Runner) start(ctx context.Context) error {
 	}
 	r.mu.Unlock()
 
-	langs := r.streamLanguages()
 	sortByPreference(streams, langs)
 	// Points watch channels the campaign counts on go first, in list
 	// order, so one watch earns the drop and that channel's points.
@@ -127,18 +126,15 @@ func (r *Runner) start(ctx context.Context) error {
 	s := streams[0]
 	// A repeat day is not an advertised drop, so the probe cannot tell channels apart.
 	if checker, ok := r.cfg.Backend.(platform.AvailableDropsChecker); ok && target.Benefit.Repeat == nil {
-		// Preferred channels have their own cap, so ones without the drop
-		// never use up the busiest channels' probes.
-		probed := map[bool]int{}
+		probed := 0
 		for _, cand := range streams {
 			if cand.ChannelID == "" {
 				continue
 			}
-			pref := preferred(cand, langs)
-			if probed[pref] >= maxProbe {
-				continue
+			if probed >= maxProbe {
+				break
 			}
-			probed[pref]++
+			probed++
 			drops, err := checker.AvailableDropIDs(ctx, r.cfg.Session, cand.ChannelID)
 			if err != nil {
 				slog.Debug("runner AvailableDropIDs failed; falling back",
@@ -219,7 +215,7 @@ func (r *Runner) tick(ctx context.Context) error {
 
 	every := max(1, int(liveCheckEvery/r.cfg.TickInterval))
 	if tickN%every == 0 {
-		streams, err := r.cfg.Backend.ListEligibleChannels(ctx, r.cfg.Session, target.Campaign)
+		streams, err := r.eligible(ctx, target.Campaign, r.streamLanguages())
 		if err == nil {
 			// Same list start picked from: an open campaign's Points watch
 			// channel is missing from the backend's busiest-first list.
@@ -231,7 +227,7 @@ func (r *Runner) tick(ctx context.Context) error {
 					break
 				}
 			}
-			if !live && !r.stillLive(ctx, target.Campaign, stream) {
+			if !live {
 				slog.Info("runner channel went offline; swapping", "kind", "state",
 					"account", r.cfg.AccountID, "channel", handle.Channel, "alternatives", len(streams))
 				r.stopWatch(ctx)

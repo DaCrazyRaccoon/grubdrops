@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -189,65 +190,47 @@ func TestDropWatch_PrefersLanguage(t *testing.T) {
 	}
 }
 
-// A followed channel goes before a preferred language.
-func TestDropWatch_PrefersFollowed(t *testing.T) {
-	f := platformtest.NewFake()
-	openCampaign(f)
-	f.Streams["c1"] = append(f.Streams["c1"],
-		platform.Stream{Channel: "petit", ViewerCount: 12, Language: "fr"},
-		platform.Stream{Channel: "friend", ViewerCount: 3, Followed: true})
-	r := newRunner(f, frenchFirst(f))
-	steps(t, r, 2)
-	if s := r.Snapshot(); s.State != StateWatching || s.Channel != "friend" {
-		t.Fatalf("want a drop watch on friend, got %+v", s)
+// languageFake lists petit only while the session asks for French, as a
+// directory filtered by language does.
+type languageFake struct{ *platformtest.Fake }
+
+func (f languageFake) ListEligibleChannels(ctx context.Context, s platform.Session, c platform.Campaign) ([]platform.Stream, error) {
+	out, err := f.Fake.ListEligibleChannels(ctx, s, c)
+	if slices.Contains(s.StreamLanguages, "fr") {
+		out = append(out, platform.Stream{Channel: "petit", ViewerCount: 12, Language: "fr"})
 	}
+	return out, err
 }
 
-// A small channel picked for its language can leave the busiest list while
-// live: the watch stays until a lookup says it ended or changed game.
-func TestDropWatch_KeepsPreferredChannelMissingFromList(t *testing.T) {
+// The live check lists with the pick's languages: a small channel found only
+// through its language stays watched, and goes once the language is off.
+func TestDropWatch_LiveCheckUsesLanguages(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		game string // "" = offline
-		keep bool
-	}{{"live", "Rust", true}, {"offline", "", false}, {"other game", "Chess", false}} {
+		off  bool
+	}{{"on", false}, {"turned off", true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := platformtest.NewFake()
 			openCampaign(f)
-			big := f.Streams["c1"]
-			f.Streams["c1"] = append(slices.Clone(big), platform.Stream{Channel: "petit", ViewerCount: 12, Language: "fr"})
-			r := newRunner(f, frenchFirst(f, func(c *Config) { c.TickInterval = liveCheckEvery }))
+			langs := []string{"fr"}
+			r := newRunner(f, frenchFirst(f, func(c *Config) {
+				c.Backend = languageFake{f}
+				c.TickInterval = liveCheckEvery
+				c.StreamLanguages = func() []string { return langs }
+			}))
 			steps(t, r, 2)
-			f.Mu.Lock()
-			f.Streams["c1"] = big
-			f.Mu.Unlock()
-			if tc.game != "" {
-				favLive(f, "petit", tc.game)
+			if s := r.Snapshot(); s.Channel != "petit" {
+				t.Fatalf("want a drop watch on petit, got %+v", s)
+			}
+			if tc.off {
+				langs = nil
 			}
 			if err := r.tick(t.Context()); err != nil {
 				t.Fatal(err)
 			}
-			if s := r.Snapshot(); (s.State == StateWatching) != tc.keep {
-				t.Fatalf("keep=%v, got %+v", tc.keep, s)
+			if s := r.Snapshot(); (s.State == StateWatching) == tc.off {
+				t.Fatalf("off=%v, got %+v", tc.off, s)
 			}
 		})
-	}
-}
-
-// Preferred channels that do not serve the drop never use up the probes of
-// the busiest ones.
-func TestDropWatch_ProbesBusiestAfterPreferred(t *testing.T) {
-	f := platformtest.NewFake()
-	openCampaign(f)
-	f.Streams["c1"] = []platform.Stream{{Channel: "big", ChannelID: "big", ViewerCount: 5000}}
-	serves := map[string]map[string]struct{}{"big": {"d1": {}}}
-	for _, l := range []string{"a", "b", "c", "d", "e", "f"} {
-		serves[l] = map[string]struct{}{"other": {}}
-		f.Streams["c1"] = append(f.Streams["c1"], platform.Stream{Channel: l, ChannelID: l, ViewerCount: 5, Language: "fr"})
-	}
-	r := newRunner(f, frenchFirst(f, func(c *Config) { c.Backend = &platformtest.ProbeFake{Fake: f, Available: serves} }))
-	steps(t, r, 2)
-	if s := r.Snapshot(); s.Channel != "big" {
-		t.Fatalf("want the channel serving the drop, got %+v", s)
 	}
 }

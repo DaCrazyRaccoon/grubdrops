@@ -43,9 +43,6 @@ type Session struct {
 	// first. ListEligibleChannels looks further for them and sets
 	// Stream.Language. Not persisted.
 	StreamLanguages []string `json:"-"`
-	// PreferFollowed makes ListEligibleChannels look for channels the
-	// account follows and set Stream.Followed. Twitch only. Not persisted.
-	PreferFollowed bool `json:"-"`
 }
 
 type Campaign struct {
@@ -170,9 +167,6 @@ type Stream struct {
 	// Language is the stream's language as a lowercase ISO 639-1 code. Only
 	// set while Session.StreamLanguages is, and empty when unknown.
 	Language string
-	// Followed is set for a channel the account follows, only while
-	// Session.PreferFollowed is.
-	Followed bool
 }
 
 type Progress struct {

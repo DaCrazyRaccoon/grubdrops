@@ -63,15 +63,16 @@ func TestKickLanguages_ReorderThePool(t *testing.T) {
 }
 
 // With no known participants, the directory fallback tries the preferred
-// languages first.
+// languages first. Only the unfiltered directory joins the category pool, so
+// a channel found through its language is gone once the setting is off.
 func TestKickLanguages_DirectoryFallback(t *testing.T) {
 	f := &fakeDoer{resp: map[string]fakeResp{
 		"https://web.kick.com/api/v1/drops/campaigns": {200, `{"data":[
 			{"id":"c1","category":{"id":13,"name":"Rust","slug":"rust"},"status":"active","rewards":[{"id":"b1","required_units":60}]}]}`},
 		rustDir:                  rustEntries("big", "petit"),
-		rustDir + "&language=fr": rustEntries("petit"),
+		rustDir + "&language=fr": rustEntries("solo", "petit"),
 	}}
-	rustLive(f, "big", "petit")
+	rustLive(f, "big", "petit", "solo")
 	b := withFake(f)
 	_, err := b.ListActiveCampaigns(context.Background(), sess("acc1"))
 	require.NoError(t, err)
@@ -80,8 +81,16 @@ func TestKickLanguages_DirectoryFallback(t *testing.T) {
 	s.StreamLanguages = []string{"fr"}
 	out, err := b.ListEligibleChannels(context.Background(), s, platform.Campaign{ID: "c1", Game: "Rust"})
 	require.NoError(t, err)
-	require.Len(t, out, 2)
-	assert.Equal(t, "petit", out[0].Channel)
+	require.Len(t, out, 3)
+	assert.Equal(t, "solo", out[0].Channel)
 	assert.Equal(t, "fr", out[0].Language)
-	assert.Equal(t, "big", out[1].Channel)
+	assert.Equal(t, "petit", out[1].Channel)
+	assert.Equal(t, "big", out[2].Channel)
+
+	out, err = b.ListEligibleChannels(context.Background(), sess("acc1"), platform.Campaign{ID: "c1", Game: "Rust"})
+	require.NoError(t, err)
+	for _, st := range out {
+		assert.NotEqual(t, "solo", st.Channel)
+		assert.Empty(t, st.Language)
+	}
 }

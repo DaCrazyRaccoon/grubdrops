@@ -708,18 +708,22 @@ func (b *Backend) discoverCategoryChannels(ctx context.Context, s platform.Sessi
 	// wrong slug yields channels streaming a DIFFERENT game, which accrues
 	// nothing — that's exactly what probeLive's category check rejects.
 	sort.SliceStable(streams, func(i, j int) bool { return streams[i].ViewerCount > streams[j].ViewerCount })
-	// Streams found in a preferred language go first.
-	discovered := make([]kickChannel, 0, len(found)+len(streams))
-	for _, st := range slices.Concat(found, streams) {
+	// Only the unfiltered directory joins the category pool, so a language
+	// preference never outlives its setting. Preferred languages go first.
+	discovered := make([]kickChannel, 0, len(streams))
+	for _, st := range streams {
 		discovered = append(discovered, kickChannel{Slug: st.Channel})
 	}
-	discovered = mergeChannels(nil, discovered)
 	b.mu.Lock()
 	if c.Game != "" {
 		b.categoryChannels[c.Game] = mergeChannels(b.categoryChannels[c.Game], discovered)
 	}
 	b.mu.Unlock()
-	return b.probeLive(ctx, s, c, discovered)
+	first := make([]kickChannel, 0, len(found)+len(discovered))
+	for _, st := range found {
+		first = append(first, kickChannel{Slug: st.Channel})
+	}
+	return b.probeLive(ctx, s, c, mergeChannels(first, discovered))
 }
 
 // categoryRef is the directory slug and numeric id of the campaign's

@@ -90,7 +90,7 @@
 				{#each rows as code, i (code)}
 					{@const name = languageName(code, i18n.lang)}
 					<li class:movable={rows.length > 1} class:dragging={drag?.to === i}>
-						<span class="n">{i + 1}</span>
+						<span class="n" aria-hidden="true">{i + 1}</span>
 						<span class="nm">{name}</span>
 						{#if rows.length > 1}
 							<button type="button" aria-label={t('welcome.move_up', { game: name })} disabled={i === 0} onclick={(e) => move(i, -1, e.shiftKey)}>

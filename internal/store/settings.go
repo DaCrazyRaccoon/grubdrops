@@ -357,7 +357,6 @@ const (
 	keyUpdateAuto         = "settings:update_auto"
 	keyPriorityMode       = "settings:priority_mode"
 	keyScanIntervalMin    = "settings:scan_interval_min"
-	keyPreferFollowed     = "settings:prefer_followed"
 	keyStreamLanguages    = "settings:stream_languages"
 	keyPreempt            = "settings:preempt"
 	keyFollowRaids        = "settings:follow_raids"
@@ -401,16 +400,6 @@ func (s *Settings) Preempt(ctx context.Context) (bool, error) {
 
 func (s *Settings) SetPreempt(ctx context.Context, on bool) error {
 	return s.setBool(ctx, keyPreempt, on)
-}
-
-// PreferFollowed reports whether a Twitch drop watch picks a channel the
-// account follows first. Default off.
-func (s *Settings) PreferFollowed(ctx context.Context) (bool, error) {
-	return s.boolKey(ctx, keyPreferFollowed, false)
-}
-
-func (s *Settings) SetPreferFollowed(ctx context.Context, on bool) error {
-	return s.setBool(ctx, keyPreferFollowed, on)
 }
 
 // StreamLanguages are the preferred stream languages, first choice first.

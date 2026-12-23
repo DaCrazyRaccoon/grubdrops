@@ -173,21 +173,6 @@
 				onclick={() => save('preempt', { preempt: !s.preempt })}
 			></button>
 		</div>
-		<div class="row">
-			<div class="lbl">
-				<b id="fol-l">{t('settings.prefer_followed')}</b>
-				<small>{t('settings.prefer_followed_sub')}</small>
-				{#if errs.prefer_followed}<small class="bad">{t('settings.save_failed')}</small>{/if}
-			</div>
-			<button
-				type="button"
-				class="sw"
-				role="switch"
-				aria-checked={s.prefer_followed}
-				aria-labelledby="fol-l"
-				onclick={() => save('prefer_followed', { prefer_followed: !s.prefer_followed })}
-			></button>
-		</div>
 		<StreamLanguages langs={s.stream_languages} {save} failed={errs.stream_languages} />
 		<div class="row">
 			<div class="lbl">
