@@ -33,7 +33,7 @@ Docker container with a web UI and keeps everything in one SQLite file.
 - **Channel points.** Each account mines Drops only, Drops + points or Points only. Twitch accounts claim the bonus chest, and the Points page shows balances for Twitch and Kick.
 - **Twitch extras.** Follow raids, keep watch streaks, watch a second channel for points, and collect reward codes.
 - **Sleep window.** Pause every account each night between two times in your timezone.
-- **Alerts and sign-in.** Discord and Telegram notifications, a daily summary, optional OIDC single sign-on and a first-run wizard.
+- **Alerts and sign-in.** Discord, Telegram, ntfy and JSON webhook notifications, a daily summary, optional OIDC single sign-on and a first-run wizard.
 - **Kick daily reward (experimental, off by default).** Kick may ban accounts that automate this, so turn it on at your own risk.
 
 ## Quick start
@@ -106,6 +106,8 @@ If GrubDrops saves you time and you want to say thanks, you can tip on
 [Ko-fi](https://ko-fi.com/ttik3r). It's optional, and GrubDrops stays free.
 
 ## Development
+
+Pull requests go to `next`; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 npm --prefix web ci && npm --prefix web run build   # SPA into internal/web/dist

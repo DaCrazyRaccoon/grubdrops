@@ -34,7 +34,7 @@ Funciona como un solo contenedor de Docker con interfaz web y guarda todo en un
 - **Puntos del canal.** Cada cuenta mina en Solo drops, Drops + puntos o Solo puntos. Las cuentas de Twitch reclaman el cofre de bonificación, y la página Puntos muestra los saldos de Twitch y Kick.
 - **Extras de Twitch.** Seguir raids, mantener rachas de visualización, ver un segundo canal para puntos y recoger códigos de recompensa.
 - **Ventana de descanso.** Pausa todas las cuentas cada noche entre dos horas de tu zona horaria.
-- **Avisos e inicio de sesión.** Notificaciones por Discord y Telegram, un resumen diario, inicio de sesión único OIDC opcional y un asistente de primer uso.
+- **Avisos e inicio de sesión.** Notificaciones por Discord, Telegram, ntfy y webhook JSON, un resumen diario, inicio de sesión único OIDC opcional y un asistente de primer uso.
 - **Recompensa diaria de Kick (experimental, desactivada por defecto).** Kick puede banear cuentas que lo automatizan, así que actívala bajo tu responsabilidad.
 
 ## Inicio rápido
@@ -109,6 +109,8 @@ propina en [Ko-fi](https://ko-fi.com/ttik3r). Es opcional, y GrubDrops sigue
 siendo gratis.
 
 ## Desarrollo
+
+Los pull requests van a `next`; consulta [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ```bash
 npm --prefix web ci && npm --prefix web run build   # SPA into internal/web/dist

@@ -7,6 +7,7 @@
 	import { t } from '$lib/i18n/index.svelte';
 	import { isAvatarURL, isDiscordWebhook, isMentionID, isTelegramChat, isTelegramToken } from '$lib/settings';
 	import Icon from '$lib/components/Icon.svelte';
+	import NotifyService from './NotifyService.svelte';
 	import SectionHead from './SectionHead.svelte';
 
 	let {
@@ -188,6 +189,28 @@
 		}
 	}
 
+	// The services in NotifyService test the same way; the last result shows.
+	const URL_SERVICES = ['ntfy', 'webhook'] as const;
+	const urlServiceName = (id: (typeof URL_SERVICES)[number]): string => (id === 'ntfy' ? t('settings.ntfy') : t('settings.json_webhook'));
+	let urlTesting = $state(false);
+	let urlFeedback = $state<{ ok: boolean; text: string } | null>(null);
+
+	async function urlSendTest(id: (typeof URL_SERVICES)[number]): Promise<void> {
+		const name = urlServiceName(id);
+		urlTesting = true;
+		urlFeedback = null;
+		try {
+			await api.notifyTest(id);
+			urlFeedback = { ok: true, text: t('settings.test_ok_service', { name }) };
+		} catch (e) {
+			const refused = e instanceof ApiError && e.status === 502;
+			urlFeedback = { ok: false, text: refused ? t('settings.test_rejected_service', { name }) : t('settings.test_failed') };
+		} finally {
+			urlTesting = false;
+		}
+	}
+	const anyService = $derived(s.discord.configured || s.telegram.configured || URL_SERVICES.some((id) => s[id].configured));
+
 	/** Every event, each with a dot in the colour of what it reports. */
 	const EVENTS = [
 		{ key: 'claim', title: 'settings.n_claim', sub: 'settings.n_claim_sub', tone: 'ok' },
@@ -259,6 +282,8 @@
 		{#snippet chips()}
 			{#if s.discord.configured}<span class="chip ok">{t('settings.chip_on', { name: t('settings.discord') })}</span>{/if}
 			{#if s.telegram.configured}<span class="chip ok">{t('settings.chip_on', { name: t('settings.telegram') })}</span>{/if}
+			{#if s.ntfy.configured}<span class="chip ok">{t('settings.chip_on', { name: t('settings.ntfy') })}</span>{/if}
+			{#if s.webhook.configured}<span class="chip ok">{t('settings.chip_on', { name: t('settings.json_webhook') })}</span>{/if}
 		{/snippet}
 	</SectionHead>
 	<div class="panel">
@@ -386,17 +411,20 @@
 			{#if tgChatBad}<span class="feedback bad" role="alert">{t('settings.chat_invalid')}</span>{/if}
 			{#if errs.telegram}<span class="feedback bad">{t('settings.save_failed')}</span>{/if}
 		</div>
+		<NotifyService id="ntfy" {s} {save} {auto} failed={errs.ntfy} />
+		<NotifyService id="webhook" {s} {save} {auto} failed={errs.webhook_json} />
 	</div>
 
 	<div class="panel test">
 		<div class="row">
 			<div class="lbl">
 				<b>{t('settings.test_notify')}</b>
-				<small>{s.discord.configured || s.telegram.configured ? t('settings.test_notify_sub') : t('settings.test_notify_none')}</small>
+				<small>{anyService ? t('settings.test_notify_sub') : t('settings.test_notify_none')}</small>
 				{#if feedback}<small class:bad={!feedback.ok} role="status">{feedback.text}</small>{/if}
 				{#if tgFeedback}<small class:bad={!tgFeedback.ok} role="status">{tgFeedback.text}</small>{/if}
+				{#if urlFeedback}<small class:bad={!urlFeedback.ok} role="status">{urlFeedback.text}</small>{/if}
 			</div>
-			{#if s.discord.configured || s.telegram.configured}
+			{#if anyService}
 				<div class="inline wrap">
 					{#if s.discord.configured}
 						<button type="button" class="btn" disabled={testing} onclick={sendTest}>{t('settings.test_discord')}</button>
@@ -404,6 +432,9 @@
 					{#if s.telegram.configured}
 						<button type="button" class="btn" disabled={tgTesting} onclick={tgSendTest}>{t('settings.test_telegram')}</button>
 					{/if}
+					{#each URL_SERVICES.filter((id) => s[id].configured) as id (id)}
+						<button type="button" class="btn" disabled={urlTesting} onclick={() => urlSendTest(id)}>{t('settings.test_service', { name: urlServiceName(id) })}</button>
+					{/each}
 				</div>
 			{:else}
 				<span class="chip off">{t('settings.unavailable')}</span>

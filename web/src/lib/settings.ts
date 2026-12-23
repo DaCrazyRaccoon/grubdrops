@@ -40,6 +40,28 @@ export function isTelegramChat(v: string): boolean {
 	return /^(-?[0-9]+|@[A-Za-z0-9_]{5,})$/.test(v);
 }
 
+/** Same rule as the server's validHTTPURL, without the empty value. */
+export function isHTTPURL(v: string): boolean {
+	try {
+		const u = new URL(v);
+		return ['http:', 'https:'].includes(u.protocol) && u.hostname !== '';
+	} catch {
+		return false;
+	}
+}
+
+/** Same rule as the server's ParseNtfyURL: a server root and one topic. */
+export function isNtfyURL(v: string): boolean {
+	if (!isHTTPURL(v) || /[?#]/.test(v)) return false;
+	const u = new URL(v);
+	return u.username === '' && u.password === '' && /^\/+[-_A-Za-z0-9]{1,64}\/*$/.test(u.pathname);
+}
+
+/** Same pattern as the server's ntfyTokenRe. */
+export function isNtfyToken(v: string): boolean {
+	return /^[A-Za-z0-9_.-]{1,200}$/.test(v);
+}
+
 /** Same rule as the server's validMentionID: digits only, or empty to turn the mention off. */
 export function isMentionID(v: string): boolean {
 	return v === '' || /^[0-9]{1,20}$/.test(v);

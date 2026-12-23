@@ -20,6 +20,9 @@ const (
 	keyGlobalDiscord       = "settings:discord_webhook"
 	keyTelegramBotToken    = "settings:telegram_bot_token"
 	keyTelegramChatID      = "settings:telegram_chat_id"
+	keyWebhookURL          = "settings:webhook_url"
+	keyNtfyURL             = "settings:ntfy_url"
+	keyNtfyToken           = "settings:ntfy_token"
 	keyNotifyAvatarURL     = "settings:notify_avatar_url"
 	keyDiscordMentionID    = "settings:discord_mention_id"
 	keyTelegramMentionID   = "settings:telegram_mention_id"
@@ -102,6 +105,34 @@ func (s *Settings) TelegramChatID(ctx context.Context) (string, error) {
 
 func (s *Settings) SetTelegramChatID(ctx context.Context, id string) error {
 	return s.setString(ctx, keyTelegramChatID, strings.TrimSpace(id))
+}
+
+// WebhookURL is where every event is posted as JSON. Empty means unset.
+func (s *Settings) WebhookURL(ctx context.Context) (string, error) {
+	return s.getString(ctx, keyWebhookURL)
+}
+
+func (s *Settings) SetWebhookURL(ctx context.Context, url string) error {
+	return s.setString(ctx, keyWebhookURL, strings.TrimSpace(url))
+}
+
+// NtfyURL is the ntfy topic's address, like https://ntfy.sh/my-topic. Empty
+// means unset.
+func (s *Settings) NtfyURL(ctx context.Context) (string, error) {
+	return s.getString(ctx, keyNtfyURL)
+}
+
+func (s *Settings) SetNtfyURL(ctx context.Context, url string) error {
+	return s.setString(ctx, keyNtfyURL, strings.TrimSpace(url))
+}
+
+// NtfyToken is the access token for a protected ntfy topic. Empty means none.
+func (s *Settings) NtfyToken(ctx context.Context) (string, error) {
+	return s.getString(ctx, keyNtfyToken)
+}
+
+func (s *Settings) SetNtfyToken(ctx context.Context, token string) error {
+	return s.setString(ctx, keyNtfyToken, strings.TrimSpace(token))
 }
 
 // NotifyAvatarURL is the avatar image used for the Discord webhook sender.

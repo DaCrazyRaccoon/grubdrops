@@ -60,7 +60,7 @@ type Notifier interface {
 }
 
 // Feed-only fields. The in-app feed reads them; Strip removes them before
-// Discord and Telegram see an event, so those payloads never change.
+// the outside services see an event, so those payloads never change.
 const (
 	// FieldFeedKind names a finer feed kind than the event, such as
 	// FeedKindNeedsLink for an "error" event.

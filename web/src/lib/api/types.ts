@@ -480,6 +480,10 @@ export interface Settings {
 	discord: { configured: boolean; webhook_hint: string };
 	/** token_hint is empty when the token comes from the env default. */
 	telegram: { configured: boolean; token_hint: string; chat_id: string };
+	/** Every event as JSON. url_hint shows the host only. */
+	webhook: { configured: boolean; url_hint: string };
+	/** url_hint hides the topic, which works like a password. */
+	ntfy: { configured: boolean; url_hint: string; token_set: boolean };
 	notify: { claim: boolean; auth: boolean; errors: boolean; daily_summary: boolean; progress: boolean; canary: boolean; reward_codes: boolean };
 	update_auto: boolean;
 	/** ordered mines games in list order; ending_soonest mines the campaign that ends first. */
@@ -573,6 +577,11 @@ export interface SettingsPatch {
 	discord_webhook?: string;
 	telegram_bot_token?: string;
 	telegram_chat_id?: string;
+	/** Empty disconnects. */
+	webhook_url?: string;
+	/** Empty disconnects. Another server drops the saved token. */
+	ntfy_url?: string;
+	ntfy_token?: string;
 }
 
 export type HealthEventKind = 'claim' | 'progress' | 'state' | 'discovery' | 'error' | 'auth' | 'info';

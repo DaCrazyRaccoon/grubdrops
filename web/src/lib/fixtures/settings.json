@@ -13,6 +13,15 @@
 		"token_hint": "",
 		"chat_id": ""
 	},
+	"webhook": {
+		"configured": false,
+		"url_hint": ""
+	},
+	"ntfy": {
+		"configured": false,
+		"url_hint": "",
+		"token_set": false
+	},
 	"notify": {
 		"claim": true,
 		"auth": true,

@@ -28,6 +28,7 @@ var webhookPrefixes = []string{
 var (
 	telegramTokenRe = regexp.MustCompile(`^[0-9]+:[A-Za-z0-9_-]+$`)
 	telegramChatRe  = regexp.MustCompile(`^(-?[0-9]+|@[A-Za-z0-9_]{5,})$`)
+	ntfyTokenRe     = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,200}$`)
 )
 
 func (s *server) routesSettings(r chi.Router) {
@@ -46,6 +47,21 @@ type settingsTelegram struct {
 	Configured bool   `json:"configured"`
 	TokenHint  string `json:"token_hint"`
 	ChatID     string `json:"chat_id"`
+}
+
+// settingsWebhook is the generic webhook. URLHint keeps the host only: the
+// path or query often holds the secret.
+type settingsWebhook struct {
+	Configured bool   `json:"configured"`
+	URLHint    string `json:"url_hint"`
+}
+
+// settingsNtfy is the ntfy topic. The topic name is hidden too, since anyone
+// who knows a public one can read it.
+type settingsNtfy struct {
+	Configured bool   `json:"configured"`
+	URLHint    string `json:"url_hint"`
+	TokenSet   bool   `json:"token_set"`
 }
 
 type settingsNotify struct {
@@ -101,6 +117,8 @@ type settingsBody struct {
 	ZoneEffective string           `json:"zone_effective"`
 	Discord       settingsDiscord  `json:"discord"`
 	Telegram      settingsTelegram `json:"telegram"`
+	Webhook       settingsWebhook  `json:"webhook"`
+	Ntfy          settingsNtfy     `json:"ntfy"`
 	Notify        settingsNotify   `json:"notify"`
 	UpdateAuto    bool             `json:"update_auto"`
 	PriorityMode  string           `json:"priority_mode"`
@@ -180,6 +198,35 @@ func webhookHint(url string) string {
 		return url[:i+len(marker)] + "••••"
 	}
 	return "••••"
+}
+
+// hostHint keeps a URL's scheme and host and hides the rest.
+func hostHint(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "••••"
+	}
+	return u.Scheme + "://" + u.Host + "/••••"
+}
+
+// validHTTPURL accepts any http or https URL, or empty to clear the setting.
+// The local network is allowed: that is where Home Assistant usually runs.
+func validHTTPURL(v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return true
+	}
+	u, err := url.Parse(v)
+	return err == nil && oneOf(u.Scheme, "http", "https") && u.Hostname() != ""
+}
+
+// validNtfyURL accepts a topic address, or empty to clear the setting.
+func validNtfyURL(v string) bool {
+	if strings.TrimSpace(v) == "" {
+		return true
+	}
+	_, _, ok := notify.ParseNtfyURL(v)
+	return ok
 }
 
 // tokenHint keeps the bot id before the colon and hides the secret.
@@ -330,6 +377,24 @@ func (s *server) loadSettings(ctx context.Context) (settingsBody, error) {
 		b.Telegram.TokenHint = tokenHint(token)
 	}
 	b.Telegram.ChatID = chat
+	webhook, err := st.WebhookURL(ctx)
+	if err != nil {
+		return b, err
+	}
+	if webhook != "" {
+		b.Webhook = settingsWebhook{Configured: true, URLHint: hostHint(webhook)}
+	}
+	ntfy, err := st.NtfyURL(ctx)
+	if err != nil {
+		return b, err
+	}
+	if ntfy != "" {
+		ntfyToken, err := st.NtfyToken(ctx)
+		if err != nil {
+			return b, err
+		}
+		b.Ntfy = settingsNtfy{Configured: true, URLHint: hostHint(ntfy), TokenSet: ntfyToken != ""}
+	}
 	b.Notify.Claim, b.Notify.Progress, b.Notify.Auth, b.Notify.Errors, b.Notify.Canary = st.NotifyKinds(ctx)
 	if b.Notify.DailySummary, err = st.NotifyDailySummary(ctx); err != nil {
 		return b, err
@@ -366,7 +431,14 @@ type settingsPut struct {
 	Telegram         json.RawMessage `json:"telegram"`
 	TelegramBotToken *string         `json:"telegram_bot_token"`
 	TelegramChatID   *string         `json:"telegram_chat_id"`
-	Notify           *struct {
+	// Webhook and Ntfy are accepted so a client can send the GET body back.
+	// Ignored.
+	Webhook    json.RawMessage `json:"webhook"`
+	WebhookURL *string         `json:"webhook_url"`
+	Ntfy       json.RawMessage `json:"ntfy"`
+	NtfyURL    *string         `json:"ntfy_url"`
+	NtfyToken  *string         `json:"ntfy_token"`
+	Notify     *struct {
 		Claim        *bool `json:"claim"`
 		Auth         *bool `json:"auth"`
 		Errors       *bool `json:"errors"`
@@ -496,6 +568,9 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		(req.TelegramBotToken == nil || validOptional(telegramTokenRe, *req.TelegramBotToken)) &&
 		(req.TelegramChatID == nil || validOptional(telegramChatRe, *req.TelegramChatID)) &&
 		(req.StreamLanguages == nil || platform.ValidStreamLanguages(*req.StreamLanguages)) &&
+		(req.WebhookURL == nil || validHTTPURL(*req.WebhookURL)) &&
+		(req.NtfyURL == nil || validNtfyURL(*req.NtfyURL)) &&
+		(req.NtfyToken == nil || validOptional(ntfyTokenRe, *req.NtfyToken)) &&
 		(req.ScanIntervalMin == nil || slices.Contains(store.ScanIntervals, *req.ScanIntervalMin)) &&
 		(req.ProxyURL == nil || validProxy(*req.ProxyURL)) &&
 		(req.KickWatchMode == nil || oneOf(*req.KickWatchMode, store.KickWatchModeBrowser, store.KickWatchModeWS, store.KickWatchModeAuto)) &&
@@ -643,6 +718,14 @@ func (s *server) applySettings(ctx context.Context, req settingsPut, sleep store
 			return err
 		}
 	}
+	if req.WebhookURL != nil {
+		if err := st.SetWebhookURL(ctx, *req.WebhookURL); err != nil {
+			return err
+		}
+	}
+	if err := applyNtfy(ctx, st, req); err != nil {
+		return err
+	}
 	if n := req.Notify; n != nil && (n.Claim != nil || n.Auth != nil || n.Errors != nil || n.Progress != nil || n.Canary != nil) {
 		claim, progress, auth, errs, canary := st.NotifyKinds(ctx)
 		if n.Claim != nil {
@@ -690,6 +773,36 @@ func (s *server) applySettings(ctx context.Context, req settingsPut, sleep store
 		}
 	}
 	return s.applyEngineSettings(ctx, req)
+}
+
+// applyNtfy saves the ntfy topic and token. A topic on another server, or
+// none, drops the saved token unless the request brings one, so a token never
+// goes to a server it was not entered for.
+func applyNtfy(ctx context.Context, st *store.Settings, req settingsPut) error {
+	token := req.NtfyToken
+	if req.NtfyURL != nil {
+		old, err := st.NtfyURL(ctx)
+		if err != nil {
+			return err
+		}
+		oldServer, _, _ := notify.ParseNtfyURL(old)
+		newServer, _, _ := notify.ParseNtfyURL(*req.NtfyURL)
+		if token == nil && !strings.EqualFold(oldServer, newServer) {
+			none := ""
+			token = &none
+		}
+	}
+	// The token goes first: were the second save to fail, the old topic
+	// would lose its token rather than the new server get it.
+	if token != nil {
+		if err := st.SetNtfyToken(ctx, *token); err != nil {
+			return err
+		}
+	}
+	if req.NtfyURL != nil {
+		return st.SetNtfyURL(ctx, *req.NtfyURL)
+	}
+	return nil
 }
 
 // applyEngineSettings saves the scan, proxy, Kick and canary settings.
@@ -803,11 +916,11 @@ func (s *server) applyEngineSettings(ctx context.Context, req settingsPut) error
 }
 
 // notifyTest sends one sample claim through the live notifier. The optional
-// target query parameter, discord or telegram, limits it to one service.
+// target query parameter, a notify.Target name, limits it to one service.
 func (s *server) notifyTest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	target := r.URL.Query().Get("target")
-	if target != "" && target != notify.TargetDiscord && target != notify.TargetTelegram {
+	if target != "" && !oneOf(target, notify.TargetDiscord, notify.TargetTelegram, notify.TargetWebhook, notify.TargetNtfy) {
 		writeErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
@@ -821,14 +934,27 @@ func (s *server) notifyTest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "internal")
 		return
 	}
-	discordOn := hook != "" || s.d.WebhookFallback != ""
-	telegramOn := token != "" && chat != ""
-	configured := discordOn || telegramOn
-	switch target {
-	case notify.TargetDiscord:
-		configured = discordOn
-	case notify.TargetTelegram:
-		configured = telegramOn
+	webhook, err := s.d.Settings.WebhookURL(ctx)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	ntfy, err := s.d.Settings.NtfyURL(ctx)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	on := map[string]bool{
+		notify.TargetDiscord:  hook != "" || s.d.WebhookFallback != "",
+		notify.TargetTelegram: token != "" && chat != "",
+		notify.TargetWebhook:  webhook != "",
+		notify.TargetNtfy:     ntfy != "",
+	}
+	configured := on[target]
+	if target == "" {
+		for _, v := range on {
+			configured = configured || v
+		}
 	}
 	if !configured {
 		writeErr(w, http.StatusBadRequest, "bad_request")

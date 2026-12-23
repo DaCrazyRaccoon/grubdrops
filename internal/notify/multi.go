@@ -10,6 +10,8 @@ import (
 const (
 	TargetDiscord  = "discord"
 	TargetTelegram = "telegram"
+	TargetWebhook  = "webhook"
+	TargetNtfy     = "ntfy"
 )
 
 // Named pairs a notifier with its target name.
