@@ -5,6 +5,7 @@
 	import { moveTarget } from '$lib/games';
 	import { i18n, t } from '$lib/i18n/index.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import NewPill from '$lib/components/NewPill.svelte';
 	import { MAX_STREAM_LANGUAGES, STREAM_LANGUAGES, languageName } from '$lib/settings';
 	import { moveItem } from '$lib/upnext';
 
@@ -83,7 +84,7 @@
 
 <div class="row">
 	<div class="lbl">
-		<b id="langs-l">{t('settings.stream_languages')}</b>
+		<b id="langs-l">{t('settings.stream_languages')}<NewPill since="2.6" /></b>
 		<small>{t('settings.stream_languages_sub')}</small>
 		{#if langs.length > 0}
 			<ol aria-labelledby="langs-l" bind:this={list} use:reorder={dragOpts}>

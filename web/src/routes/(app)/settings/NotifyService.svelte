@@ -4,6 +4,7 @@
 	import { t } from '$lib/i18n/index.svelte';
 	import { isHTTPURL, isNtfyToken, isNtfyURL } from '$lib/settings';
 	import Icon from '$lib/components/Icon.svelte';
+	import NewPill from '$lib/components/NewPill.svelte';
 
 	// A service reached by one URL: the JSON webhook, or an ntfy topic with an
 	// optional access token.
@@ -100,7 +101,7 @@
 <div class="card-body">
 	<div class="title">
 		<span class="brand {id}" aria-hidden="true"><Icon name={svc.icon} size={13} /></span>
-		<b>{name}</b>
+		<b>{name}<NewPill since="2.6" /></b>
 		{#if configured}
 			<span class="chip ok">{t('settings.connected')}</span>
 		{:else}
