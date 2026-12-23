@@ -1,3 +1,4 @@
+<!-- Pull requests go to `next`, not `master` (see CONTRIBUTING.md). Keep "Allow edits by maintainers" ticked. -->
 <!-- Briefly describe what this PR changes and why. -->
 
 ## What

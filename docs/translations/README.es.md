@@ -110,6 +110,8 @@ siendo gratis.
 
 ## Desarrollo
 
+Los pull requests van a `next`; consulta [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
 ```bash
 npm --prefix web ci && npm --prefix web run build   # SPA into internal/web/dist
 web/scripts/dev-miner.sh                            # miner on a temp DB, prints GRUB_DEV_DIR

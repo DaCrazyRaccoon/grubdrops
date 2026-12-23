@@ -105,6 +105,8 @@ docker compose up -d
 
 ## 开发
 
+Pull request 请提交到 `next` 分支，详见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
+
 ```bash
 npm --prefix web ci && npm --prefix web run build   # SPA into internal/web/dist
 web/scripts/dev-miner.sh                            # miner on a temp DB, prints GRUB_DEV_DIR

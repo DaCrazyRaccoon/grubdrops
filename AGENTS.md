@@ -24,7 +24,7 @@ docker build -f deploy/Dockerfile.miner .   # build the miner image
 - Always `go build ./...` **and** `go test ./...` after edits, including changes
   authored by others before you build on them. Don't assume a branch compiles.
 - **CodeQL code scanning** (GitHub default setup, no workflow file) runs on every
-  push to `master`. Keep it at zero open alerts. When embedding outside-controlled
+  push to `next`. Keep it at zero open alerts. When embedding outside-controlled
   data — game names, drop titles, channel names — into a chromedp `Evaluate`
   script, **base64-encode it and decode in-script** (`jsB64JSON` +
   `TextDecoder`); never concatenate raw/JSON values into the eval literal.
@@ -118,32 +118,28 @@ proto/                  buf config + gRPC defs for the sidecar — core, not dea
 - Help text under inputs uses `$lib/components/Hint.svelte`: one short line plus
   optional platform-tagged examples that fill the field. No toggles or paragraphs.
 
-## Releasing
+## Branches and releasing
 
-A commit is **not** a release. Day-to-day work lands on `master` freely.
+`next` is the default branch: every PR and day-to-day commit lands there.
+`master` is the latest release and moves only when one ships. Merge
+contributor PRs through GitHub (squash) so they show Merged; push small
+fit-ups to their branch first. Full model: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 1. **Log every change to `docs/CHANGELOG.md`** under `## [Unreleased]`
-   (Added / Changed / Fixed / Removed) as you commit — every bug fix, addition,
-   removal, and change, no matter how small. This is the complete running record.
-2. **Verify before cutting a version.** Live drops are rarely available to test
-   against, so the gate is tiered:
-   - **Default gate (no live drop available):** a green build + passing unit tests
-     + a green Kick WS transport canary (Heartbeat Health Checker). This is enough
-     to tag changes that do **not** touch accrual/claim logic (UI, settings,
-     watcher lifecycle, discovery, plumbing). Cover the fix with a unit test —
-     that's the durable proof, since most of the time a live drop can't be.
-   - **Accrual/claim changes:** when a change touches how watch-time accrues or how
-     a drop is claimed (Twitch beacon, Kick WS/IVS watch path, claim flow), confirm
-     against a **live drop** before tagging (Twitch and/or Kick, whichever the
-     change touches). If no live drop is available, hold the tag in `[Unreleased]`
-     until one is — do not tag accrual changes on unit tests alone.
-3. Once verified: move `[Unreleased]` to the new version in `docs/CHANGELOG.md`, push
-   the `v*` tag (this triggers the ghcr image build), and write the patch notes
-   in the GitHub **Releases** tab — **cherry-pick** the user-facing highlights
-   from `[Unreleased]`. The release notes are a curated subset, not the whole
-   changelog.
+   (Added / Changed / Fixed / Removed) as you commit, no matter how small.
+2. **Verify before cutting a version.** Live drops are rarely available, so:
+   - **Default gate:** green build + unit tests + a green Kick WS transport
+     canary (Heartbeat Health Checker). Enough for changes that do **not**
+     touch accrual/claim logic (UI, settings, watcher lifecycle, discovery,
+     plumbing); cover the fix with a unit test.
+   - **Accrual/claim changes** (Twitch beacon, Kick WS/IVS watch path, claim
+     flow): confirm against a **live drop** on the platform touched before
+     tagging. With none available, hold the tag; never tag them on unit tests.
+3. **Cut it:** on `next`, move `[Unreleased]` to the new version, fast-forward
+   `master` to that commit, push the `v*` tag on it (this builds the ghcr
+   images), and write the notes in the GitHub **Releases** tab: a curated
+   subset of `[Unreleased]` ([format](docs/release-notes.md)).
+4. **Hotfix:** branch `hotfix/X.Y.Z` from the latest tag, PR it into
+   `master`, tag the merge, then PR `master` into `next` (merge commit).
 
 A broken miner must never ship under a version tag.
-
-Release notes format (title, emoji sections, humanized voice): see
-[docs/release-notes.md](docs/release-notes.md).

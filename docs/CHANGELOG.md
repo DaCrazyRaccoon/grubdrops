@@ -10,6 +10,10 @@ All notable changes to GrubDrops.
 - **JSON webhook.** Settings → Notifications posts each event as JSON to any http or https address, for Home Assistant, n8n, Node-RED and similar: `event`, `alert`, `title`, `message`, `time` and the raw `data`. See [configuration.md](configuration.md#json-webhook).
 - Both follow the same event switches as Discord and Telegram, and have a test button and Disconnect. Servers on the local network are reached directly, even with the outbound proxy on. `GET /api/settings` gains `webhook` and `ntfy`, `PUT` takes `webhook_url`, `ntfy_url` and `ntfy_token`, and `notify-test` accepts `target=webhook` or `ntfy`.
 
+### Changed
+
+- **Pull requests go to `next`.** It is now the default branch; `master` holds the latest release and moves only when one ships. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## [2.5.8] — 2026-12-22
 
 ### Added
