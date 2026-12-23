@@ -417,7 +417,12 @@ func (b *BrowserBackend) ListEligibleChannels(ctx context.Context, s platform.Se
 	// Fall back to game directory when allow.channels is empty —
 	// same logic as Backend.ListEligibleChannels. Most public drop
 	// campaigns (Minecraft etc) have no channel restriction.
-	return a.chans.listForGameDirectory(ctx, s, a.chans.dirSlug(ctx, s, c.GameID, c.Game))
+	slug := a.chans.dirSlug(ctx, s, c.GameID, c.Game)
+	streams, err := a.chans.listForGameDirectory(ctx, s, slug)
+	if err != nil {
+		return nil, err
+	}
+	return a.chans.addLanguages(ctx, s, slug, true, streams), nil
 }
 
 func (b *BrowserBackend) InventoryProgress(ctx context.Context, s platform.Session) ([]platform.Progress, error) {

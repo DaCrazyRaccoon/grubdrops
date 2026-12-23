@@ -38,6 +38,11 @@ type Session struct {
 	// makes the whitelist canonical, not just a watcher-side filter).
 	// Match should be lenient — compare lowercased name OR slug.
 	GameFilter func(game string) bool `json:"-"`
+
+	// StreamLanguages are the preferred stream languages, first choice
+	// first. ListEligibleChannels looks further for them and sets
+	// Stream.Language. Not persisted.
+	StreamLanguages []string `json:"-"`
 }
 
 type Campaign struct {
@@ -158,6 +163,10 @@ type Stream struct {
 	BroadcastID string // current live stream id
 	GameID      string // game/category id
 	Game        string // human-readable game name
+
+	// Language is the stream's language as a lowercase ISO 639-1 code. Only
+	// set while Session.StreamLanguages is, and empty when unknown.
+	Language string
 }
 
 type Progress struct {

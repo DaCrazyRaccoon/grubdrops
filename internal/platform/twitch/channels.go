@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 
@@ -130,8 +131,9 @@ func (ch *channels) listForGameDirectory(ctx context.Context, sess platform.Sess
 
 // listDirectory is listForGameDirectory with the drops-enabled filter
 // optional. A repeatable watch group (daily chest) needs no drops-enabled
-// stream, so dropsOnly=false lists every live stream of the game.
-func (ch *channels) listDirectory(ctx context.Context, sess platform.Session, gameSlug string, dropsOnly bool) ([]platform.Stream, error) {
+// stream, so dropsOnly=false lists every live stream of the game. langs are
+// Twitch language codes (FR) to keep; none keeps all.
+func (ch *channels) listDirectory(ctx context.Context, sess platform.Session, gameSlug string, dropsOnly bool, langs ...string) ([]platform.Stream, error) {
 	if gameSlug == "" {
 		return nil, nil
 	}
@@ -139,13 +141,16 @@ func (ch *channels) listDirectory(ctx context.Context, sess platform.Session, ga
 	if !dropsOnly {
 		filters = []string{}
 	}
+	if langs == nil {
+		langs = []string{}
+	}
 	vars := map[string]any{
 		"limit":              30,
 		"slug":               gameSlug,
 		"imageWidth":         50,
 		"includeCostreaming": false,
 		"options": map[string]any{
-			"broadcasterLanguages": []string{},
+			"broadcasterLanguages": langs,
 			"freeformTags":         nil,
 			"includeRestricted":    []string{"SUB_ONLY_LIVE"},
 			"recommendationsContext": map[string]any{
@@ -182,6 +187,86 @@ func (ch *channels) listDirectory(ctx context.Context, sess platform.Session, ga
 		})
 	}
 	return out, nil
+}
+
+// addLanguages adds the top live streams in each of the session's preferred
+// languages to an open campaign's busiest-first list and sets Language on
+// them. A failed request leaves that language out.
+func (ch *channels) addLanguages(ctx context.Context, sess platform.Session, gameSlug string, dropsOnly bool, streams []platform.Stream) []platform.Stream {
+	if len(sess.StreamLanguages) == 0 || len(streams) == 0 {
+		return streams // no preference, or no stream at all so no preferred one
+	}
+	at := make(map[string]int, len(streams))
+	for i, s := range streams {
+		at[strings.ToLower(s.Channel)] = i
+	}
+	found := make([][]platform.Stream, len(sess.StreamLanguages))
+	var wg sync.WaitGroup
+	for i, lang := range sess.StreamLanguages {
+		wg.Go(func() {
+			codes := []string{strings.ToUpper(lang)}
+			if lang == "zh" {
+				codes = append(codes, "ZH_HK")
+			}
+			var err error
+			if found[i], err = ch.listDirectory(ctx, sess, gameSlug, dropsOnly, codes...); err != nil {
+				slog.Debug("twitch language directory failed", "game", gameSlug, "language", lang, "err", err)
+			}
+		})
+	}
+	wg.Wait()
+	for i, lang := range sess.StreamLanguages {
+		for _, s := range found[i] {
+			s.Language = lang
+			k := strings.ToLower(s.Channel)
+			if j, ok := at[k]; ok {
+				streams[j].Language = lang
+				continue
+			}
+			at[k] = len(streams)
+			streams = append(streams, s)
+		}
+	}
+	return streams
+}
+
+const channelLanguagesQuery = `query ChannelLanguages($logins: [String!]!) { users(logins: $logins) { login broadcastSettings { language } } }`
+
+// tagLanguages sets Language on an allow-list campaign's live streams, whose
+// lookups carry none. A failed request leaves them unset.
+func (ch *channels) tagLanguages(ctx context.Context, sess platform.Session, streams []platform.Stream) {
+	if len(sess.StreamLanguages) == 0 {
+		return
+	}
+	for part := range slices.Chunk(streams, 100) { // Twitch's cap on logins
+		logins := make([]string, len(part))
+		for i, s := range part {
+			logins[i] = s.Channel
+		}
+		var resp struct {
+			Users []*struct {
+				Login             string `json:"login"`
+				BroadcastSettings *struct {
+					Language string `json:"language"`
+				} `json:"broadcastSettings"`
+			} `json:"users"`
+		}
+		if err := ch.c.gqlQuery(ctx, sess.AccessToken, "ChannelLanguages", channelLanguagesQuery,
+			map[string]any{"logins": logins}, &resp); err != nil {
+			slog.Debug("twitch channel languages failed", "channels", len(logins), "err", err)
+			return
+		}
+		langs := make(map[string]string, len(part))
+		for _, u := range resp.Users {
+			if u != nil && u.BroadcastSettings != nil {
+				lang, _, _ := strings.Cut(strings.ToLower(u.BroadcastSettings.Language), "_") // zh_hk is zh
+				langs[strings.ToLower(u.Login)] = lang
+			}
+		}
+		for i := range part {
+			part[i].Language = langs[strings.ToLower(part[i].Channel)]
+		}
+	}
 }
 
 func (ch *channels) listEligible(ctx context.Context, sess platform.Session, c platform.Campaign, allowedLogins []string) ([]platform.Stream, error) {
@@ -252,6 +337,7 @@ func (ch *channels) listEligible(ctx context.Context, sess platform.Session, c p
 			out = append(out, results[i])
 		}
 	}
+	ch.tagLanguages(ctx, sess, out)
 	return out, nil
 }
 

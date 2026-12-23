@@ -357,6 +357,7 @@ const (
 	keyUpdateAuto         = "settings:update_auto"
 	keyPriorityMode       = "settings:priority_mode"
 	keyScanIntervalMin    = "settings:scan_interval_min"
+	keyStreamLanguages    = "settings:stream_languages"
 	keyPreempt            = "settings:preempt"
 	keyFollowRaids        = "settings:follow_raids"
 	keyWatchStreak        = "settings:watch_streak"
@@ -399,6 +400,20 @@ func (s *Settings) Preempt(ctx context.Context) (bool, error) {
 
 func (s *Settings) SetPreempt(ctx context.Context, on bool) error {
 	return s.setBool(ctx, keyPreempt, on)
+}
+
+// StreamLanguages are the preferred stream languages, first choice first.
+// Empty means no preference.
+func (s *Settings) StreamLanguages(ctx context.Context) ([]string, error) {
+	v, err := s.getString(ctx, keyStreamLanguages)
+	if err != nil || v == "" {
+		return nil, err
+	}
+	return strings.Split(v, ","), nil
+}
+
+func (s *Settings) SetStreamLanguages(ctx context.Context, langs []string) error {
+	return s.setString(ctx, keyStreamLanguages, strings.Join(langs, ","))
 }
 
 // FollowRaids reports whether a Twitch account joins a raid started by the

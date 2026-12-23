@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -555,9 +556,14 @@ func (b *Backend) ListEligibleChannels(ctx context.Context, s platform.Session, 
 	if openCampaign {
 		pool = preferReliableChannels(pool)
 	}
+	// Preferred languages go before probeLive's cap. They only reorder the
+	// pool: a channel outside it is not known to take part.
+	found := b.languageStreams(ctx, s, c)
+	byLang := languageBySlug(found)
+	preferLanguages(pool, byLang, s.StreamLanguages)
 
 	if live := b.probeLive(ctx, s, c, pool); len(live) > 0 {
-		return live, nil
+		return withLanguages(live, byLang), nil
 	}
 
 	// Directory fallback for OPEN campaigns: when the pooled candidates (own +
@@ -570,8 +576,8 @@ func (b *Backend) ListEligibleChannels(ctx context.Context, s platform.Session, 
 	// can only produce zero results, never junk picks. Restricted campaigns
 	// never reach here — only their own listed channels can accrue.
 	if openCampaign {
-		if live := b.discoverCategoryChannels(ctx, s, c); len(live) > 0 {
-			return live, nil
+		if live := b.discoverCategoryChannels(ctx, s, c, found); len(live) > 0 {
+			return withLanguages(live, byLang), nil
 		}
 	}
 
@@ -683,29 +689,12 @@ func (b *Backend) probeLive(ctx context.Context, s platform.Session, c platform.
 // streaming the campaign's category. Returns nil when the category slug can't
 // be resolved, the feed errors, or nothing verifies — the caller falls
 // through to the manual operator channels.
-func (b *Backend) discoverCategoryChannels(ctx context.Context, s platform.Session, c platform.Campaign) []platform.Stream {
-	b.mu.Lock()
-	slug, id := b.categorySlugs[c.Game], b.categoryIDs[c.Game]
-	b.mu.Unlock()
-	if slug == "" && c.Game != "" {
-		slug = gameslug.Slug(c.Game)
-	}
-	if slug == "" {
+func (b *Backend) discoverCategoryChannels(ctx context.Context, s platform.Session, c platform.Campaign, found []platform.Stream) []platform.Stream {
+	slug, id, ok := b.categoryRef(ctx, s, c)
+	if !ok {
 		return nil
 	}
-	if id == "" {
-		// The directory is keyed by numeric id; resolve it from the slug once.
-		sc, err := b.api.Subcategory(ctx, s, slug)
-		if err != nil || sc.ID == "" {
-			slog.Debug("kick category id lookup failed", "game", c.Game, "slug", slug, "err", err)
-			return nil
-		}
-		id = sc.ID
-		b.mu.Lock()
-		b.categoryIDs[c.Game] = id
-		b.mu.Unlock()
-	}
-	streams, err := b.api.DiscoverChannelsForCategory(ctx, s, id, slug, c.Game)
+	streams, err := b.api.DiscoverChannelsForCategory(ctx, s, id, slug, c.Game, "")
 	if err != nil {
 		slog.Debug("kick category directory fetch failed", "game", c.Game, "slug", slug, "id", id, "err", err)
 		return nil
@@ -719,6 +708,8 @@ func (b *Backend) discoverCategoryChannels(ctx context.Context, s platform.Sessi
 	// wrong slug yields channels streaming a DIFFERENT game, which accrues
 	// nothing — that's exactly what probeLive's category check rejects.
 	sort.SliceStable(streams, func(i, j int) bool { return streams[i].ViewerCount > streams[j].ViewerCount })
+	// Only the unfiltered directory joins the category pool, so a language
+	// preference never outlives its setting. Preferred languages go first.
 	discovered := make([]kickChannel, 0, len(streams))
 	for _, st := range streams {
 		discovered = append(discovered, kickChannel{Slug: st.Channel})
@@ -728,7 +719,91 @@ func (b *Backend) discoverCategoryChannels(ctx context.Context, s platform.Sessi
 		b.categoryChannels[c.Game] = mergeChannels(b.categoryChannels[c.Game], discovered)
 	}
 	b.mu.Unlock()
-	return b.probeLive(ctx, s, c, discovered)
+	first := make([]kickChannel, 0, len(found)+len(discovered))
+	for _, st := range found {
+		first = append(first, kickChannel{Slug: st.Channel})
+	}
+	return b.probeLive(ctx, s, c, mergeChannels(first, discovered))
+}
+
+// categoryRef is the directory slug and numeric id of the campaign's
+// category. ok is false when either can't be resolved.
+func (b *Backend) categoryRef(ctx context.Context, s platform.Session, c platform.Campaign) (slug, id string, ok bool) {
+	b.mu.Lock()
+	slug, id = b.categorySlugs[c.Game], b.categoryIDs[c.Game]
+	b.mu.Unlock()
+	if slug == "" && c.Game != "" {
+		slug = gameslug.Slug(c.Game)
+	}
+	if slug == "" {
+		return "", "", false
+	}
+	if id == "" {
+		// The directory is keyed by numeric id; resolve it from the slug once.
+		sc, err := b.api.Subcategory(ctx, s, slug)
+		if err != nil || sc.ID == "" {
+			slog.Debug("kick category id lookup failed", "game", c.Game, "slug", slug, "err", err)
+			return "", "", false
+		}
+		id = sc.ID
+		b.mu.Lock()
+		b.categoryIDs[c.Game] = id
+		b.mu.Unlock()
+	}
+	return slug, id, true
+}
+
+// languageStreams lists the biggest live channels of the campaign's category
+// in each of the session's preferred languages, first choice first, with
+// Language set. Empty without a preference; a failed request leaves its
+// language out.
+func (b *Backend) languageStreams(ctx context.Context, s platform.Session, c platform.Campaign) []platform.Stream {
+	if len(s.StreamLanguages) == 0 {
+		return nil
+	}
+	slug, id, ok := b.categoryRef(ctx, s, c)
+	if !ok {
+		return nil
+	}
+	var out []platform.Stream
+	for _, lang := range s.StreamLanguages {
+		streams, err := b.api.DiscoverChannelsForCategory(ctx, s, id, slug, c.Game, lang)
+		if err != nil {
+			slog.Debug("kick language directory fetch failed", "game", c.Game, "language", lang, "err", err)
+			continue
+		}
+		for _, st := range streams {
+			st.Language = lang
+			out = append(out, st)
+		}
+	}
+	return out
+}
+
+// languageBySlug maps each stream's lowercase slug to its language.
+func languageBySlug(streams []platform.Stream) map[string]string {
+	out := make(map[string]string, len(streams))
+	for _, st := range streams {
+		out[strings.ToLower(st.Channel)] = st.Language
+	}
+	return out
+}
+
+// preferLanguages moves the pool's channels found in byLang to the front, in
+// langs order. It does not add or drop channels.
+func preferLanguages(pool []kickChannel, byLang map[string]string, langs []string) {
+	slices.SortStableFunc(pool, func(a, b kickChannel) int {
+		return platform.LanguageRank(langs, byLang[strings.ToLower(a.Slug)]) -
+			platform.LanguageRank(langs, byLang[strings.ToLower(b.Slug)])
+	})
+}
+
+// withLanguages sets Language on the streams found in byLang.
+func withLanguages(streams []platform.Stream, byLang map[string]string) []platform.Stream {
+	for i := range streams {
+		streams[i].Language = byLang[strings.ToLower(streams[i].Channel)]
+	}
+	return streams
 }
 
 // reliableChannels are broadcasters known to stream their drops category

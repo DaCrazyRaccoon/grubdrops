@@ -56,7 +56,8 @@ func (r *Runner) start(ctx context.Context) error {
 	}
 	camp := target.Campaign
 
-	streams, err := r.cfg.Backend.ListEligibleChannels(ctx, r.cfg.Session, camp)
+	langs := r.streamLanguages()
+	streams, err := r.eligible(ctx, camp, langs)
 	if err != nil {
 		return fmt.Errorf("list channels: %w", err)
 	}
@@ -117,9 +118,7 @@ func (r *Runner) start(ctx context.Context) error {
 	}
 	r.mu.Unlock()
 
-	sort.SliceStable(streams, func(i, j int) bool {
-		return streams[i].ViewerCount > streams[j].ViewerCount
-	})
+	sortByPreference(streams, langs)
 	// Points watch channels the campaign counts on go first, in list
 	// order, so one watch earns the drop and that channel's points.
 	streams = preferForce(streams, r.forceChannels())
@@ -216,7 +215,7 @@ func (r *Runner) tick(ctx context.Context) error {
 
 	every := max(1, int(liveCheckEvery/r.cfg.TickInterval))
 	if tickN%every == 0 {
-		streams, err := r.cfg.Backend.ListEligibleChannels(ctx, r.cfg.Session, target.Campaign)
+		streams, err := r.eligible(ctx, target.Campaign, r.streamLanguages())
 		if err == nil {
 			// Same list start picked from: an open campaign's Points watch
 			// channel is missing from the backend's busiest-first list.

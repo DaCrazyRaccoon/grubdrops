@@ -6,7 +6,9 @@ import {
 	isAvatarURL,
 	isChannel,
 	isClock,
+	STREAM_LANGUAGES,
 	isDiscordWebhook,
+	languageName,
 	isHTTPURL,
 	isNtfyToken,
 	isNtfyURL,
@@ -78,6 +80,14 @@ describe('mention IDs', () => {
 		expect(isMentionID('@grub_user')).toBe(false);
 		expect(isMentionID('-100123')).toBe(false);
 		expect(isMentionID('123456789012345678901')).toBe(false);
+	});
+});
+
+describe('stream languages', () => {
+	it('names each one in the UI language', () => {
+		expect(languageName('fr', 'en')).toBe('French');
+		expect(languageName('fr', 'es')).toBe('Francés');
+		for (const c of STREAM_LANGUAGES) expect(languageName(c, 'en')).not.toBe(c);
 	});
 });
 

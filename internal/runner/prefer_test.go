@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -145,5 +146,91 @@ func TestDropWatch_ForceChannelFillsEmptyList(t *testing.T) {
 	steps(t, r, 2)
 	if s := r.Snapshot(); s.State != StateWatching || s.Channel != "fav" || s.Current == nil {
 		t.Fatalf("want a drop watch on fav, got %+v", s)
+	}
+}
+
+func frenchFirst(f *platformtest.Fake, more ...func(*Config)) func(*Config) {
+	return func(c *Config) {
+		forceCfg(f)(c)
+		c.StreamLanguages = func() []string { return []string{"fr"} }
+		for _, m := range more {
+			m(c)
+		}
+	}
+}
+
+// Language order beats viewers, viewers break ties, and a channel in no
+// preferred language stays as the fallback.
+func TestSortByPreference(t *testing.T) {
+	in := []platform.Stream{
+		{Channel: "big", ViewerCount: 9000},
+		{Channel: "de-1", ViewerCount: 500, Language: "de"},
+		{Channel: "fr-small", ViewerCount: 5, Language: "fr"},
+		{Channel: "en", ViewerCount: 7000, Language: "en"},
+		{Channel: "fr-big", ViewerCount: 50, Language: "fr"},
+	}
+	sortByPreference(in, []string{"fr", "de"})
+	if got, want := channelsOf(in), []string{"fr-big", "fr-small", "de-1", "big", "en"}; !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	sortByPreference(in, nil)
+	if got, want := channelsOf(in), []string{"big", "en", "de-1", "fr-big", "fr-small"}; !slices.Equal(got, want) {
+		t.Fatalf("no preference: got %v, want %v", got, want)
+	}
+}
+
+func TestDropWatch_PrefersLanguage(t *testing.T) {
+	f := platformtest.NewFake()
+	openCampaign(f)
+	f.Streams["c1"] = append(f.Streams["c1"], platform.Stream{Channel: "petit", ViewerCount: 12, Language: "fr"})
+	r := newRunner(f, frenchFirst(f))
+	steps(t, r, 2)
+	if s := r.Snapshot(); s.State != StateWatching || s.Channel != "petit" {
+		t.Fatalf("want a drop watch on petit, got %+v", s)
+	}
+}
+
+// languageFake lists petit only while the session asks for French, as a
+// directory filtered by language does.
+type languageFake struct{ *platformtest.Fake }
+
+func (f languageFake) ListEligibleChannels(ctx context.Context, s platform.Session, c platform.Campaign) ([]platform.Stream, error) {
+	out, err := f.Fake.ListEligibleChannels(ctx, s, c)
+	if slices.Contains(s.StreamLanguages, "fr") {
+		out = append(out, platform.Stream{Channel: "petit", ViewerCount: 12, Language: "fr"})
+	}
+	return out, err
+}
+
+// The live check lists with the pick's languages: a small channel found only
+// through its language stays watched, and goes once the language is off.
+func TestDropWatch_LiveCheckUsesLanguages(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		off  bool
+	}{{"on", false}, {"turned off", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := platformtest.NewFake()
+			openCampaign(f)
+			langs := []string{"fr"}
+			r := newRunner(f, frenchFirst(f, func(c *Config) {
+				c.Backend = languageFake{f}
+				c.TickInterval = liveCheckEvery
+				c.StreamLanguages = func() []string { return langs }
+			}))
+			steps(t, r, 2)
+			if s := r.Snapshot(); s.Channel != "petit" {
+				t.Fatalf("want a drop watch on petit, got %+v", s)
+			}
+			if tc.off {
+				langs = nil
+			}
+			if err := r.tick(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if s := r.Snapshot(); (s.State == StateWatching) == tc.off {
+				t.Fatalf("off=%v, got %+v", tc.off, s)
+			}
+		})
 	}
 }
